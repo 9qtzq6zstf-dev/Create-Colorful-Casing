@@ -55,6 +55,11 @@ public final class DynamicCasings {
             if (!path.endsWith("_casing") || isExcluded(source, path)) {
                 continue;
             }
+            // 只给不透明机壳生成玻璃版：透明/玻璃类机壳（如流光溢彩的照明机壳）不处理
+            if (!source.defaultBlockState().canOcclude()) {
+                CreateColorfulCasing.LOGGER.debug("[DynamicCasings] 跳过透明机壳: {}", id);
+                continue;
+            }
 
             String name = path.substring(0, path.length() - "_casing".length()) + "_glass_casing";
             if (!USED_NAMES.add(name)) {
