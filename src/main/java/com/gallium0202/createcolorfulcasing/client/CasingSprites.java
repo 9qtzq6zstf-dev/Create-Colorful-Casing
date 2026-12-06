@@ -11,22 +11,21 @@ import net.neoforged.api.distmarker.OnlyIn;
 /** 合成 sprite 的命名规则。 */
 @OnlyIn(Dist.CLIENT)
 public final class CasingSprites {
-    private static final String PREFIX = "block/generated/";
-
     private CasingSprites() {
     }
 
-    public static ResourceLocation plain(Block block) {
-        return generated(block, "_glass");
+    public static ResourceLocation plain(Block source, String group) {
+        return generated(source, group, "_glass");
     }
 
-    public static ResourceLocation connected(Block block) {
-        return generated(block, "_glass_connected");
+    public static ResourceLocation connected(Block source, String group) {
+        return generated(source, group, "_glass_connected");
     }
 
-    private static ResourceLocation generated(Block block, String suffix) {
+    private static ResourceLocation generated(Block block, String group, String suffix) {
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
         return ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID,
-                PREFIX + id.getNamespace() + "_" + id.getPath() + suffix);
+                "block/generated/" + id.getNamespace() + "_" + id.getPath()
+                        + "_" + group + suffix);
     }
 }

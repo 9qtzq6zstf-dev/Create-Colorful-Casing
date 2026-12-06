@@ -4,11 +4,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Arrays;
+import java.nio.file.StandardOpenOption;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -24,17 +23,17 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.loading.FMLPaths;
 
 /**
- * 每个玻璃机壳独立的四角厚度配置。
+ * 每个玻璃机壳、每个贴图组独立的四角厚度配置。
  *
- * <p>文件：{@code config/create_colorful_casing/corners.toml}</p>
  * <pre>
  * [default]
  * sizes = [3, 3, 3, 3]
  *
- * ["create:andesite_casing"]
- * sizes = [4, 4, 4, 4]
+ * ["create_colorful_casing:railway_glass_casing"]
+ * end  = [3, 3, 3, 3]
+ * side = [3, 3, 3, 3]
  * </pre>
- * 顺序为 左上、右上、左下、右下；3 表示只用 3px 边环。
+ * 数组顺序 tl,tr,bl,br；3 表示只用 3px 边环。
  */
 @OnlyIn(Dist.CLIENT)
 public final class CornerConfig {
@@ -43,9 +42,10 @@ public final class CornerConfig {
     private static final int[] DEFAULT = {3, 3, 3, 3};
 
     private static final Pattern SECTION = Pattern.compile("^\\[\\s*\"?(.+?)\"?\\s*\\]$");
-    private static final Pattern SIZES = Pattern.compile("sizes\\s*=\\s*\\[([^\\]]*)\\]");
+    private static final Pattern ENTRY = Pattern.compile("^([A-Za-z0-9_]+)\\s*=\\s*\\[([^\\]]*)\\]$");
 
-    private static final Map<String, int[]> VALUES = new HashMap<>();
+    private static final Map<String, Map<String, int[]>> VALUES = new LinkedHashMap<>();
+    private static int[] defaultSizes = {3, 3, 3, 3};
 
     private CornerConfig() {
     }
@@ -56,97 +56,112 @@ public final class CornerConfig {
                 .resolve("corners.toml");
     }
 
-    /** 图集拼接前调用：读取配置，缺失条目自动补全。 */
     public static synchronized void reload() {
         Path path = file();
         if (!Files.isRegularFile(path)) {
-            writeFile(path, new LinkedHashSet<>());
+            writeTemplate(path);
         } else {
             parse(path);
-        }
-
-        Set<String> missing = new LinkedHashSet<>();
-        for (Block glass : DynamicCasings.SOURCE_CASINGS.keySet()) {
-            String id = BuiltInRegistries.BLOCK.getKey(glass).toString();
-            if (!VALUES.containsKey(id)) {
-                missing.add(id);
-            }
-        }
-        if (!missing.isEmpty()) {
-            appendMissing(path, missing);
+            appendMissing(path);
             parse(path);
         }
     }
 
-    /** 返回 tl,tr,bl,br 四个厚度。 */
-    public static int[] sizes(Block glass) {
-        return VALUES.getOrDefault(BuiltInRegistries.BLOCK.getKey(glass).toString(), DEFAULT);
+    public static int[] sizes(Block glass, String label) {
+        Map<String, int[]> perFace = VALUES.get(BuiltInRegistries.BLOCK.getKey(glass).toString());
+        if (perFace == null) {
+            return defaultSizes;
+        }
+        return perFace.getOrDefault(label, defaultSizes);
     }
 
-    // ---------------- 读写 ----------------
+    // ---------------- 文件 ----------------
 
-    private static void writeFile(Path path, Set<String> casings) {
+    private static void writeTemplate(Path path) {
         StringBuilder out = new StringBuilder();
-        out.append("# 玻璃机壳四角采样厚度（左、上、右、下 为 tl,tr,bl,br）\n");
-        out.append("# 取值 3~8；3 表示只用 3px 边环，不额外采样角。\n");
-        out.append("# 修改后按 F3+T 重新加载资源即可生效。\n\n");
+        out.append("# 玻璃机壳逐面四角采样厚度：tl,tr,bl,br（左上、右上、左下、右下）\n");
+        out.append("# 3~8；3 表示只用 3px 边环。修改后按 F3+T 重载资源。\n\n");
         out.append("[default]\n");
         out.append("sizes = [3, 3, 3, 3]\n");
-        for (String id : casings) {
-            out.append("\n[\"").append(id).append("\"]\n");
-            out.append("sizes = [3, 3, 3, 3]\n");
+        for (Map.Entry<Block, Block> entry : DynamicCasings.SOURCE_CASINGS.entrySet()) {
+            appendCasing(out, entry.getKey(), entry.getValue());
         }
+        write(path, out.toString(), false);
+        CreateColorfulCasing.LOGGER.info("[CornerConfig] 已生成配置文件: {}", path);
+    }
+
+    private static void appendCasing(StringBuilder out, Block glass, Block source) {
+        CasingFaces faces = CasingFaces.resolve(source);
+        out.append("\n[\"").append(BuiltInRegistries.BLOCK.getKey(glass)).append("\"]\n");
+        for (String label : faces.labels()) {
+            out.append(label).append(" = [3, 3, 3, 3]\n");
+        }
+    }
+
+    private static void appendMissing(Path path) {
+        Set<String> present = new LinkedHashSet<>(VALUES.keySet());
+        StringBuilder out = new StringBuilder();
+        int added = 0;
+        for (Map.Entry<Block, Block> entry : DynamicCasings.SOURCE_CASINGS.entrySet()) {
+            String id = BuiltInRegistries.BLOCK.getKey(entry.getKey()).toString();
+            if (present.contains(id)) {
+                continue;
+            }
+            appendCasing(out, entry.getKey(), entry.getValue());
+            added++;
+        }
+        if (added > 0) {
+            write(path, "\n# 自动补全\n" + out, true);
+            CreateColorfulCasing.LOGGER.info("[CornerConfig] 补全 {} 个机壳配置", added);
+        }
+    }
+
+    private static void write(Path path, String text, boolean append) {
         try {
             Files.createDirectories(path.getParent());
-            Files.writeString(path, out.toString(), StandardCharsets.UTF_8);
-            CreateColorfulCasing.LOGGER.info("[CornerConfig] 已生成配置文件: {}", path);
+            if (append) {
+                Files.writeString(path, text, StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+            } else {
+                Files.writeString(path, text, StandardCharsets.UTF_8);
+            }
         } catch (IOException e) {
             CreateColorfulCasing.LOGGER.error("[CornerConfig] 写入配置失败: {}", path, e);
         }
     }
 
-    private static void appendMissing(Path path, Set<String> missing) {
-        StringBuilder out = new StringBuilder();
-        out.append("\n# 新注册的机壳（自动补全，默认 3）\n");
-        for (String id : missing) {
-            out.append("[\"").append(id).append("\"]\n");
-            out.append("sizes = [3, 3, 3, 3]\n");
-        }
-        try {
-            Files.writeString(path, out.toString(), StandardCharsets.UTF_8,
-                    java.nio.file.StandardOpenOption.APPEND);
-            CreateColorfulCasing.LOGGER.info("[CornerConfig] 补全 {} 个机壳配置", missing.size());
-        } catch (IOException e) {
-            CreateColorfulCasing.LOGGER.error("[CornerConfig] 追加配置失败: {}", path, e);
-        }
-    }
-
     private static void parse(Path path) {
         VALUES.clear();
+        defaultSizes = new int[]{3, 3, 3, 3};
         String section = null;
+        Map<String, int[]> current = null;
         try {
-            List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
-            for (String raw : lines) {
+            for (String raw : Files.readAllLines(path, StandardCharsets.UTF_8)) {
                 String line = raw.trim();
                 if (line.isEmpty() || line.startsWith("#")) {
                     continue;
                 }
-                Matcher sectionMatcher = SECTION.matcher(line);
-                if (sectionMatcher.matches()) {
-                    section = sectionMatcher.group(1);
+                Matcher sm = SECTION.matcher(line);
+                if (sm.matches()) {
+                    section = sm.group(1);
+                    if ("default".equals(section)) {
+                        current = null;
+                    } else {
+                        current = new LinkedHashMap<>();
+                        VALUES.put(section, current);
+                    }
                     continue;
                 }
-                if (section != null) {
-                    Matcher sizesMatcher = SIZES.matcher(line);
-                    if (sizesMatcher.find()) {
-                        int[] sizes = parseSizes(sizesMatcher.group(1));
-                        if ("default".equals(section)) {
-                            Arrays.fill(DEFAULT, 3);
-                            System.arraycopy(sizes, 0, DEFAULT, 0, 4);
-                        } else {
-                            VALUES.put(section, sizes);
-                        }
-                    }
+                Matcher em = ENTRY.matcher(line);
+                if (!em.matches()) {
+                    continue;
+                }
+                int[] sizes = parseSizes(em.group(2));
+                if ("default".equals(section)) {
+                    defaultSizes = sizes;
+                } else if ("sizes".equals(em.group(1)) && current != null && current.isEmpty()) {
+                    current.put("all", sizes);
+                } else if (current != null) {
+                    current.put(em.group(1), sizes);
                 }
             }
         } catch (IOException e) {
@@ -159,8 +174,7 @@ public final class CornerConfig {
         String[] parts = raw.split(",");
         for (int i = 0; i < 4 && i < parts.length; i++) {
             try {
-                int value = Integer.parseInt(parts[i].trim());
-                out[i] = Math.max(MIN, Math.min(MAX, value));
+                out[i] = Math.max(MIN, Math.min(MAX, Integer.parseInt(parts[i].trim())));
             } catch (NumberFormatException ignored) {
                 out[i] = 3;
             }

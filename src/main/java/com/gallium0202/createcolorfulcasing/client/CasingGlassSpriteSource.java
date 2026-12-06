@@ -50,34 +50,40 @@ public class CasingGlassSpriteSource implements SpriteSource {
         for (var entry : casings.entrySet()) {
             Block glass = entry.getKey();
             Block source = entry.getValue();
-            ResourceLocation sourceId = BuiltInRegistries.BLOCK.getKey(source);
+            CasingFaces faces = CasingFaces.resolve(source);
 
-            int[] cornerSizes = CornerConfig.sizes(glass);
+            for (String label : faces.labels()) {
+                ResourceLocation tex = faces.groups.get(label);
+                if (tex == null) {
+                    continue;
+                }
+                int[] cornerSizes = CornerConfig.sizes(glass, label);
 
-            // plain：16x16
-            NativeImage plain = compose(manager, GLASS_PLAIN, texture(sourceId, ""),
-                    buildMask(manager, cornerSizes, false));
-            if (plain != null) {
-                addSprite(output, CasingSprites.plain(source), plain);
-                added++;
-            } else {
-                CreateColorfulCasing.LOGGER.warn("[CasingSampler] 缺少 plain 贴图: {}", sourceId);
-            }
+                NativeImage plain = compose(manager, GLASS_PLAIN,
+                        png(tex, ""), buildMask(manager, cornerSizes, false));
+                if (plain != null) {
+                    addSprite(output, CasingSprites.plain(source, label), plain);
+                    added++;
+                }
 
-            // connected：128x128（缺 *_connected 的机壳跳过）
-            NativeImage connected = compose(manager, GLASS_CONNECTED,
-                    texture(sourceId, "_connected"), buildMask(manager, cornerSizes, true));
-            if (connected != null) {
-                addSprite(output, CasingSprites.connected(source), connected);
-                added++;
+                NativeImage connected = compose(manager, GLASS_CONNECTED,
+                        png(tex, "_connected"), buildMask(manager, cornerSizes, true));
+                if (connected != null) {
+                    addSprite(output, CasingSprites.connected(source, label), connected);
+                    added++;
+                }
             }
         }
         CreateColorfulCasing.LOGGER.info("[CasingSampler] SpriteSource 结束: 添加 {} 张", added);
     }
 
-    /**
-     * 求并集：3px 边环 ∪ 四个角（N>3 时读取对应角蒙版）。
-     */
+    /** 源贴图 -> textures/block/xxx.png */
+    private static ResourceLocation png(ResourceLocation texture, String suffix) {
+        return ResourceLocation.fromNamespaceAndPath(texture.getNamespace(),
+                "textures/" + texture.getPath() + suffix + ".png");
+    }
+
+    /** 3px 边环 ∪ 四个角蒙版（N>3 时读取）。 */
     private static NativeImage buildMask(ResourceManager manager, int[] sizes, boolean connected) {
         NativeImage mask = read(manager, connected ? MASK_CONNECTED : MASK_PLAIN);
         if (mask == null) {

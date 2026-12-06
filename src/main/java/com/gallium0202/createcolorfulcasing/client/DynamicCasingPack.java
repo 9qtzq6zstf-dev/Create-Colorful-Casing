@@ -90,15 +90,27 @@ public final class DynamicCasingPack {
             Block glass = entry.getKey();
             Block source = entry.getValue();
             String name = BuiltInRegistries.BLOCK.getKey(glass).getPath();
-            ResourceLocation plain = CasingSprites.plain(source);
 
             put(map, "blockstates/" + name + ".json",
                     "{\n  \"variants\": {\"\": {\"model\": \""
                             + CreateColorfulCasing.MODID + ":block/" + name + "\"}}\n}\n");
+            CasingFaces faces = CasingFaces.resolve(source);
+            StringBuilder tex = new StringBuilder();
+            for (String key : faces.textures.keySet()) {
+                if ("particle".equals(key) || !faces.keyToLabel.containsKey(key)) {
+                    continue;
+                }
+                String label = faces.keyToLabel.get(key);
+                if (tex.length() > 0) {
+                    tex.append(",\n");
+                }
+                tex.append("    \"").append(key).append("\": \"")
+                        .append(CasingSprites.plain(source, label)).append("\"");
+            }
             put(map, "models/block/" + name + ".json",
-                    "{\n  \"parent\": \"minecraft:block/cube_all\",\n"
+                    "{\n  \"parent\": \"" + faces.modelId + "\",\n"
                             + "  \"render_type\": \"minecraft:translucent\",\n"
-                            + "  \"textures\": {\"all\": \"" + plain + "\"}\n}\n");
+                            + "  \"textures\": {\n" + tex + "\n  }\n}\n");
             put(map, "models/item/" + name + ".json",
                     "{\n  \"parent\": \"" + CreateColorfulCasing.MODID + ":block/" + name + "\"\n}\n");
 

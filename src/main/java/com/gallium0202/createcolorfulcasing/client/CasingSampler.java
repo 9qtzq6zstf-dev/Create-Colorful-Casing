@@ -105,7 +105,12 @@ public final class CasingSampler {
         Block block = state.getBlock();
         return SPRITE_CACHE.computeIfAbsent(block, b -> {
             Block source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.SOURCE_CASINGS.get(b);
-            return sprite(CasingSprites.plain(source == null ? b : source));
+            if (source == null) {
+                return sprite(CasingSprites.plain(b, "all"));
+            }
+            CasingFaces faces = CasingFaces.resolve(source);
+            String label = faces.labels().isEmpty() ? "all" : faces.labels().get(0);
+            return sprite(CasingSprites.plain(source, label));
         });
     }
 
@@ -122,7 +127,9 @@ public final class CasingSampler {
         for (Block block : com.gallium0202.createcolorfulcasing.registry.DynamicCasings.SOURCE_CASINGS.keySet()) {
             Block source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.SOURCE_CASINGS.get(block);
             if (source != null) {
-                putSprite(block, sprite(CasingSprites.plain(source)));
+                CasingFaces faces = CasingFaces.resolve(source);
+                String label = faces.labels().isEmpty() ? "all" : faces.labels().get(0);
+                putSprite(block, sprite(CasingSprites.plain(source, label)));
             }
         }
         CreateColorfulCasing.LOGGER.info("[CasingSampler] 采样机壳数量: {}", SPRITE_CACHE.size());
