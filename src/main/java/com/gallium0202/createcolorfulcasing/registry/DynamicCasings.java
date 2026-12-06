@@ -13,7 +13,8 @@ import com.gallium0202.createcolorfulcasing.CreateColorfulCasing;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -28,7 +29,7 @@ public final class DynamicCasings {
     /** 玻璃机壳 -> 源机壳 */
     public static final Map<Block, Block> SOURCE_CASINGS = new IdentityHashMap<>();
     /** 动态生成的物品（供创造栏使用） */
-    public static final List<DeferredItem<BlockItem>> ITEMS = new ArrayList<>();
+    public static final List<DeferredItem<? extends Item>> ITEMS = new ArrayList<>();
 
     private static final Set<String> USED_NAMES = new LinkedHashSet<>();
 
@@ -64,10 +65,11 @@ public final class DynamicCasings {
                     CreateColorfulCasing.MODID, name);
 
             Block glass = new GlassCasingBlock(
-                    BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS));
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS), source);
             event.register(Registries.BLOCK, glassId, () -> glass);
             SOURCE_CASINGS.put(glass, source);
-            ITEMS.add(CreateColorfulCasing.ITEMS.registerSimpleBlockItem(name, () -> glass));
+            ITEMS.add(CreateColorfulCasing.ITEMS.register(name,
+                    () -> new GlassCasingItem((GlassCasingBlock) glass, new Item.Properties())));
 
             CreateColorfulCasing.LOGGER.info("[DynamicCasings] {} -> {}", id, glassId);
         }

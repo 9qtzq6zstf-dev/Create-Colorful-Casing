@@ -85,9 +85,6 @@ public final class DynamicCasingPack {
 
     private static Map<ResourceLocation, byte[]> buildAssets() {
         Map<ResourceLocation, byte[]> map = new LinkedHashMap<>();
-        StringBuilder en = new StringBuilder("{\n");
-        StringBuilder zh = new StringBuilder("{\n");
-        boolean first = true;
 
         for (Map.Entry<Block, Block> entry : DynamicCasings.SOURCE_CASINGS.entrySet()) {
             Block glass = entry.getKey();
@@ -105,23 +102,7 @@ public final class DynamicCasingPack {
             put(map, "models/item/" + name + ".json",
                     "{\n  \"parent\": \"" + CreateColorfulCasing.MODID + ":block/" + name + "\"\n}\n");
 
-            String english = prettify(BuiltInRegistries.BLOCK.getKey(source).getPath().replace("_casing", ""))
-                    + " Glass Casing";
-            String chinese = "玻璃机壳（" + english + "）";
-            if (!first) {
-                en.append(",\n");
-                zh.append(",\n");
-            }
-            first = false;
-            en.append("  \"block.").append(CreateColorfulCasing.MODID).append(".").append(name)
-                    .append("\": \"").append(english).append("\"");
-            zh.append("  \"block.").append(CreateColorfulCasing.MODID).append(".").append(name)
-                    .append("\": \"").append(chinese).append("\"");
         }
-        en.append("\n}\n");
-        zh.append("\n}\n");
-        put(map, "lang/en_us.json", en.toString());
-        put(map, "lang/zh_cn.json", zh.toString());
         return map;
     }
 
@@ -142,20 +123,6 @@ public final class DynamicCasingPack {
     private static void put(Map<ResourceLocation, byte[]> map, String path, String json) {
         map.put(ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID, path),
                 json.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private static String prettify(String text) {
-        StringBuilder out = new StringBuilder();
-        for (String part : text.split("_")) {
-            if (part.isEmpty()) {
-                continue;
-            }
-            if (!out.isEmpty()) {
-                out.append(' ');
-            }
-            out.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
-        }
-        return out.toString();
     }
 
     private static final class DynamicPack implements PackResources {
