@@ -83,8 +83,34 @@ public final class CornerConfig {
         out.append("# 3~8；3 表示只用 3px 边环。修改后按 F3+T 重载资源。\n\n");
         out.append("[default]\n");
         out.append("sizes = [3, 3, 3, 3]\n");
+
+        // 预留：玩家要手动填写默认角厚的机壳
+        out.append("\n# ===================== 手动填写区 =====================\n");
+        out.append("# 下面三台机壳默认角厚留给你填，改完后按 F3+T 生效。\n");
+        out.append("# 数组顺序：tl, tr, bl, br（左上、右上、左下、右下），取值 3~8。\n");
+
+        Map<String, String> reserved = new java.util.LinkedHashMap<>();
+        reserved.put("create_colorful_casing:railway_glass_casing", "列车机壳：end = 顶/底，side = 四个侧面");
+        reserved.put("create_colorful_casing:refined_radiance_glass_casing", "光辉机壳：all = 六面");
+        reserved.put("create_colorful_casing:copper_glass_casing", "铜机壳：all = 六面");
+
+        Set<String> written = new LinkedHashSet<>();
         for (Map.Entry<Block, Block> entry : DynamicCasings.SOURCE_CASINGS.entrySet()) {
-            appendCasing(out, entry.getKey(), entry.getValue());
+            String id = BuiltInRegistries.BLOCK.getKey(entry.getKey()).toString();
+            String hint = reserved.get(id);
+            if (hint != null) {
+                out.append("\n# ").append(hint).append("\n");
+                appendCasing(out, entry.getKey(), entry.getValue());
+                written.add(id);
+            }
+        }
+
+        out.append("\n# ===================== 其余机壳（自动生成） =====================\n");
+        for (Map.Entry<Block, Block> entry : DynamicCasings.SOURCE_CASINGS.entrySet()) {
+            String id = BuiltInRegistries.BLOCK.getKey(entry.getKey()).toString();
+            if (!written.contains(id)) {
+                appendCasing(out, entry.getKey(), entry.getValue());
+            }
         }
         write(path, out.toString(), false);
         CreateColorfulCasing.LOGGER.info("[CornerConfig] 已生成配置文件: {}", path);
