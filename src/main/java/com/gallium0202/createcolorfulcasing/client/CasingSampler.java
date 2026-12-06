@@ -103,8 +103,10 @@ public final class CasingSampler {
     /** 渲染时调用：返回该机壳对应的合成 sprite（不存在时返回缺省贴图）。 */
     public static TextureAtlasSprite getSpriteForBlock(BlockState state) {
         Block block = state.getBlock();
-        return SPRITE_CACHE.computeIfAbsent(block,
-                b -> sprite(CasingSprites.plain(b)));
+        return SPRITE_CACHE.computeIfAbsent(block, b -> {
+            Block source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.SOURCE_CASINGS.get(b);
+            return sprite(CasingSprites.plain(source == null ? b : source));
+        });
     }
 
     /** 留给你写入缓存的入口（例如外部采样后手动注册）。 */
@@ -117,8 +119,11 @@ public final class CasingSampler {
     public static void refreshCache() {
         SPRITE_CACHE.clear();
         CACHED_CASINGS.clear();
-        for (Block block : collectCasingBlocks()) {
-            putSprite(block, sprite(CasingSprites.plain(block)));
+        for (Block block : com.gallium0202.createcolorfulcasing.registry.DynamicCasings.SOURCE_CASINGS.keySet()) {
+            Block source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.SOURCE_CASINGS.get(block);
+            if (source != null) {
+                putSprite(block, sprite(CasingSprites.plain(source)));
+            }
         }
         CreateColorfulCasing.LOGGER.info("[CasingSampler] 采样机壳数量: {}", SPRITE_CACHE.size());
     }

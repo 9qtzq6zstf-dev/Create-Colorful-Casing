@@ -43,14 +43,20 @@ public class CasingGlassSpriteSource implements SpriteSource {
 
     @Override
     public void run(ResourceManager manager, Output output) {
-        var casings = CasingSampler.collectCasingBlocks();
+        CornerConfig.reload();
+        var casings = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.SOURCE_CASINGS;
         CreateColorfulCasing.LOGGER.info("[CasingSampler] SpriteSource 开始: 机壳 {}", casings.size());
         int added = 0;
-        for (Block block : casings) {
-            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+        for (var entry : casings.entrySet()) {
+            Block glass = entry.getKey();
+            Block block = entry.getValue();
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(glass);
+
+            int[] cornerSizes = CornerConfig.sizes(glass);
 
             // plain：16x16
-            NativeImage plain = compose(manager, GLASS_PLAIN, texture(id, ""), MASK_PLAIN);
+            NativeImage plain = compose(manager, GLASS_PLAIN, texture(id, ""),
+                    buildMask(manager, cornerSizes, false));
             if (plain != null) {
                 addSprite(output, CasingSprites.plain(block), plain);
                 added++;
@@ -60,13 +66,49 @@ public class CasingGlassSpriteSource implements SpriteSource {
 
             // connected：128x128（缺 *_connected 的机壳跳过）
             NativeImage connected = compose(manager, GLASS_CONNECTED,
-                    texture(id, "_connected"), MASK_CONNECTED);
+                    texture(id, "_connected"), buildMask(manager, cornerSizes, true));
             if (connected != null) {
                 addSprite(output, CasingSprites.connected(block), connected);
                 added++;
             }
         }
         CreateColorfulCasing.LOGGER.info("[CasingSampler] SpriteSource 结束: 添加 {} 张", added);
+    }
+
+    /**
+     * 求并集：3px 边环 ∪ 四个角（N>3 时读取对应角蒙版）。
+     */
+    private static NativeImage buildMask(ResourceManager manager, int[] sizes, boolean connected) {
+        NativeImage mask = read(manager, connected ? MASK_CONNECTED : MASK_PLAIN);
+        if (mask == null) {
+            return null;
+        }
+        String[] names = {"tl", "tr", "bl", "br"};
+        for (int i = 0; i < 4; i++) {
+            int n = sizes[i];
+            if (n <= 3) {
+                continue;
+            }
+            ResourceLocation corner = ResourceLocation.fromNamespaceAndPath(
+                    CreateColorfulCasing.MODID,
+                    "textures/mask/edge/" + names[i] + "/" + n
+                            + (connected ? "_connected.png" : ".png"));
+            NativeImage overlay = read(manager, corner);
+            if (overlay == null) {
+                continue;
+            }
+            int w = Math.min(mask.getWidth(), overlay.getWidth());
+            int h = Math.min(mask.getHeight(), overlay.getHeight());
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    if ((overlay.getPixelRGBA(x, y) & 0xFF000000) != 0) {
+                        mask.setPixelRGBA(x, y, 0xFFFF0000);
+                    }
+                }
+            }
+            overlay.close();
+        }
+        return mask;
     }
 
     private static void addSprite(Output output, ResourceLocation name, NativeImage image) {
@@ -85,14 +127,14 @@ public class CasingGlassSpriteSource implements SpriteSource {
     private static NativeImage compose(ResourceManager manager,
                                        ResourceLocation baseId,
                                        ResourceLocation sourceId,
-                                       ResourceLocation maskId) {
-        if (manager.getResource(sourceId).isEmpty()) {
+                                       NativeImage mask) {
+        if (manager.getResource(sourceId).isEmpty() || mask == null) {
+            closeQuietly(mask);
             return null;
         }
         NativeImage base = read(manager, baseId);
         NativeImage source = read(manager, sourceId);
-        NativeImage mask = read(manager, maskId);
-        if (base == null || source == null || mask == null) {
+        if (base == null || source == null) {
             closeQuietly(base);
             closeQuietly(source);
             closeQuietly(mask);
