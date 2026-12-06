@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.util.Optional;
 
 import com.gallium0202.createcolorfulcasing.CreateColorfulCasing;
+import com.gallium0202.createcolorfulcasing.registry.DynamicCasings;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.serialization.MapCodec;
 
@@ -12,7 +13,6 @@ import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
 import net.minecraft.client.renderer.texture.atlas.SpriteSourceType;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -22,9 +22,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 /**
- * 拼图集时把「机壳纹理」按蒙版覆盖到「玻璃纹理」上，产出合成 sprite。
- *
- * <p>蒙版规则：红色像素 = 从机壳纹理复制，透明像素 = 保留玻璃。</p>
+ * 拼图集时把机壳纹理按蒙版覆盖到玻璃底图上。
+ * plain 用 glass.png，connected 用 glass_connected.png。
  */
 @OnlyIn(Dist.CLIENT)
 public class CasingGlassSpriteSource implements SpriteSource {
@@ -44,11 +43,9 @@ public class CasingGlassSpriteSource implements SpriteSource {
     @Override
     public void run(ResourceManager manager, Output output) {
         CornerConfig.reload();
-        var casings = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.SOURCE_CASINGS;
-        CreateColorfulCasing.LOGGER.info("[CasingSampler] SpriteSource 开始: 机壳 {}", casings.size());
         int added = 0;
-        for (var entry : casings.entrySet()) {
-            Block glass = entry.getKey();
+        for (var entry : DynamicCasings.SOURCE_CASINGS.entrySet()) {
+            Block glassBlock = entry.getKey();
             Block source = entry.getValue();
             CasingFaces faces = CasingFaces.resolve(source);
 
@@ -57,17 +54,17 @@ public class CasingGlassSpriteSource implements SpriteSource {
                 if (tex == null) {
                     continue;
                 }
-                int[] cornerSizes = CornerConfig.sizes(glass, label);
+                int[] sizes = CornerConfig.sizes(glassBlock, label);
 
-                NativeImage plain = compose(manager, GLASS_PLAIN,
-                        png(tex, ""), buildMask(manager, cornerSizes, false));
+                NativeImage plain = compose(manager, GLASS_PLAIN, png(tex, ""),
+                        buildMask(manager, sizes, false));
                 if (plain != null) {
                     addSprite(output, CasingSprites.plain(source, label), plain);
                     added++;
                 }
 
-                NativeImage connected = compose(manager, GLASS_CONNECTED,
-                        png(tex, "_connected"), buildMask(manager, cornerSizes, true));
+                NativeImage connected = compose(manager, GLASS_CONNECTED, png(tex, "_connected"),
+                        buildMask(manager, sizes, true));
                 if (connected != null) {
                     addSprite(output, CasingSprites.connected(source, label), connected);
                     added++;
@@ -77,13 +74,50 @@ public class CasingGlassSpriteSource implements SpriteSource {
         CreateColorfulCasing.LOGGER.info("[CasingSampler] SpriteSource 结束: 添加 {} 张", added);
     }
 
-    /** 源贴图 -> textures/block/xxx.png */
+    private static void addSprite(Output output, ResourceLocation name, NativeImage image) {
+        final int width = image.getWidth();
+        final int height = image.getHeight();
+        output.add(name, loader -> new SpriteContents(name, new FrameSize(width, height),
+                image, ResourceMetadata.EMPTY));
+    }
+
     private static ResourceLocation png(ResourceLocation texture, String suffix) {
         return ResourceLocation.fromNamespaceAndPath(texture.getNamespace(),
                 "textures/" + texture.getPath() + suffix + ".png");
     }
 
-    /** 3px 边环 ∪ 四个角蒙版（N>3 时读取）。 */
+    private static NativeImage compose(ResourceManager manager, ResourceLocation baseId,
+                                       ResourceLocation sourceId, NativeImage mask) {
+        if (manager.getResource(sourceId).isEmpty() || mask == null) {
+            closeQuietly(mask);
+            return null;
+        }
+        NativeImage base = read(manager, baseId);
+        NativeImage source = read(manager, sourceId);
+        if (base == null || source == null) {
+            closeQuietly(base);
+            closeQuietly(source);
+            closeQuietly(mask);
+            return null;
+        }
+        NativeImage out = new NativeImage(base.getWidth(), base.getHeight(), false);
+        out.copyFrom(base);
+        int w = Math.min(out.getWidth(), source.getWidth());
+        int h = Math.min(out.getHeight(), source.getHeight());
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if ((mask.getPixelRGBA(x % mask.getWidth(), y % mask.getHeight()) & 0xFF000000) != 0) {
+                    out.setPixelRGBA(x, y, source.getPixelRGBA(x, y));
+                }
+            }
+        }
+        closeQuietly(base);
+        closeQuietly(source);
+        closeQuietly(mask);
+        return out;
+    }
+
+    /** 3px 边环 ∪ 四角蒙版（N>3 时读取）。 */
     private static NativeImage buildMask(ResourceManager manager, int[] sizes, boolean connected) {
         NativeImage mask = read(manager, connected ? MASK_CONNECTED : MASK_PLAIN);
         if (mask == null) {
@@ -115,56 +149,6 @@ public class CasingGlassSpriteSource implements SpriteSource {
             overlay.close();
         }
         return mask;
-    }
-
-    private static void addSprite(Output output, ResourceLocation name, NativeImage image) {
-        final int width = image.getWidth();
-        final int height = image.getHeight();
-        output.add(name, loader -> new SpriteContents(name, new FrameSize(width, height),
-                image, ResourceMetadata.EMPTY));
-    }
-
-    private static ResourceLocation texture(ResourceLocation blockId, String suffix) {
-        return ResourceLocation.fromNamespaceAndPath(blockId.getNamespace(),
-                "textures/block/" + blockId.getPath() + suffix + ".png");
-    }
-
-    /** 把 source 中蒙版为红的像素复制到 base 上。 */
-    private static NativeImage compose(ResourceManager manager,
-                                       ResourceLocation baseId,
-                                       ResourceLocation sourceId,
-                                       NativeImage mask) {
-        if (manager.getResource(sourceId).isEmpty() || mask == null) {
-            closeQuietly(mask);
-            return null;
-        }
-        NativeImage base = read(manager, baseId);
-        NativeImage source = read(manager, sourceId);
-        if (base == null || source == null) {
-            closeQuietly(base);
-            closeQuietly(source);
-            closeQuietly(mask);
-            return null;
-        }
-        try {
-            NativeImage out = new NativeImage(base.getWidth(), base.getHeight(), false);
-            out.copyFrom(base);
-            int w = Math.min(out.getWidth(), source.getWidth());
-            int h = Math.min(out.getHeight(), source.getHeight());
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    int maskPixel = mask.getPixelRGBA(x % mask.getWidth(), y % mask.getHeight());
-                    if ((maskPixel & 0xFF000000) != 0) {
-                        out.setPixelRGBA(x, y, source.getPixelRGBA(x, y));
-                    }
-                }
-            }
-            return out;
-        } finally {
-            closeQuietly(base);
-            closeQuietly(source);
-            closeQuietly(mask);
-        }
     }
 
     private static NativeImage read(ResourceManager manager, ResourceLocation id) {

@@ -100,7 +100,13 @@ public final class CornerConfig {
             String hint = reserved.get(id);
             if (hint != null) {
                 out.append("\n# ").append(hint).append("\n");
-                appendCasing(out, entry.getKey(), entry.getValue());
+                Map<String, int[]> defs = switch (id) {
+                    case "create_colorful_casing:railway_glass_casing" -> Map.of(
+                            "end", new int[]{4, 4, 4, 4},
+                            "side", new int[]{4, 4, 3, 3});
+                    default -> Map.of("all", new int[]{4, 4, 4, 4});
+                };
+                appendCasing(out, entry.getKey(), entry.getValue(), defs);
                 written.add(id);
             }
         }
@@ -117,10 +123,18 @@ public final class CornerConfig {
     }
 
     private static void appendCasing(StringBuilder out, Block glass, Block source) {
+        appendCasing(out, glass, source, Map.of());
+    }
+
+    private static void appendCasing(StringBuilder out, Block glass, Block source,
+                                     Map<String, int[]> defaults) {
         CasingFaces faces = CasingFaces.resolve(source);
         out.append("\n[\"").append(BuiltInRegistries.BLOCK.getKey(glass)).append("\"]\n");
         for (String label : faces.labels()) {
-            out.append(label).append(" = [3, 3, 3, 3]\n");
+            int[] sizes = defaults.getOrDefault(label, new int[]{3, 3, 3, 3});
+            out.append(label).append(" = [").append(sizes[0]).append(", ")
+                    .append(sizes[1]).append(", ").append(sizes[2]).append(", ")
+                    .append(sizes[3]).append("]\n");
         }
     }
 
