@@ -9,6 +9,7 @@ import net.neoforged.fml.common.Mod;
 @Mod(value = CreateColorfulCasing.MODID, dist = Dist.CLIENT)
 public class CreateColorfulCasingClient {
     public CreateColorfulCasingClient(IEventBus modEventBus) {
+        modEventBus.addListener(ClientEvents::onClientSetup);
         modEventBus.addListener(ClientEvents::registerSpriteSources);
         modEventBus.addListener(ClientEvents::onAtlasStitched);
     }

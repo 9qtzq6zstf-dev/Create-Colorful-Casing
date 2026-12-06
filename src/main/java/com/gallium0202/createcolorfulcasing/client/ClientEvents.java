@@ -14,6 +14,10 @@ public final class ClientEvents {
     private ClientEvents() {
     }
 
+    public static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        CasingCT.registerAll();
+    }
+
     public static void registerSpriteSources(RegisterSpriteSourceTypesEvent event) {
         event.register(ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID, "casing_glass"), CasingGlassSpriteSource.TYPE);
     }
