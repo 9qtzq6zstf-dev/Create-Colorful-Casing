@@ -102,8 +102,8 @@ public final class CornerConfig {
                 out.append("\n# ").append(hint).append("\n");
                 Map<String, int[]> defs = switch (id) {
                     case "create_colorful_casing:railway_glass_casing" -> Map.of(
-                            "end", new int[]{4, 4, 4, 4},
-                            "side", new int[]{4, 4, 3, 3});
+                            "end", new int[]{3, 3, 3, 3},
+                            "side", new int[]{3, 3, 3, 3});
                     default -> Map.of("all", new int[]{4, 4, 4, 4});
                 };
                 appendCasing(out, entry.getKey(), entry.getValue(), defs);
