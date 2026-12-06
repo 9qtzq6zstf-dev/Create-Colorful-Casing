@@ -28,13 +28,13 @@ public final class CasingCT {
     }
 
     public static void registerAll() {
-        for (Block glassBlock : DynamicCasings.SOURCE_CASINGS.keySet()) {
+        for (Block glassBlock : DynamicCasings.activeSources().keySet()) {
             register(glassBlock);
         }
     }
 
     public static void register(Block glassBlock) {
-        Block source = DynamicCasings.SOURCE_CASINGS.get(glassBlock);
+        Block source = DynamicCasings.source(glassBlock);
         if (source == null) {
             return;
         }

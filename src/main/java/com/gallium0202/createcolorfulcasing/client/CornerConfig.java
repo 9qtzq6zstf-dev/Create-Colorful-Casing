@@ -95,7 +95,7 @@ public final class CornerConfig {
         reserved.put("create_colorful_casing:copper_glass_casing", "铜机壳：all = 六面");
 
         Set<String> written = new LinkedHashSet<>();
-        for (Map.Entry<Block, Block> entry : DynamicCasings.SOURCE_CASINGS.entrySet()) {
+        for (Map.Entry<Block, Block> entry : DynamicCasings.activeSources().entrySet()) {
             String id = BuiltInRegistries.BLOCK.getKey(entry.getKey()).toString();
             String hint = reserved.get(id);
             if (hint != null) {
@@ -112,7 +112,7 @@ public final class CornerConfig {
         }
 
         out.append("\n# ===================== 其余机壳（自动生成） =====================\n");
-        for (Map.Entry<Block, Block> entry : DynamicCasings.SOURCE_CASINGS.entrySet()) {
+        for (Map.Entry<Block, Block> entry : DynamicCasings.activeSources().entrySet()) {
             String id = BuiltInRegistries.BLOCK.getKey(entry.getKey()).toString();
             if (!written.contains(id)) {
                 appendCasing(out, entry.getKey(), entry.getValue());
@@ -142,7 +142,7 @@ public final class CornerConfig {
         Set<String> present = new LinkedHashSet<>(VALUES.keySet());
         StringBuilder out = new StringBuilder();
         int added = 0;
-        for (Map.Entry<Block, Block> entry : DynamicCasings.SOURCE_CASINGS.entrySet()) {
+        for (Map.Entry<Block, Block> entry : DynamicCasings.activeSources().entrySet()) {
             String id = BuiltInRegistries.BLOCK.getKey(entry.getKey()).toString();
             if (present.contains(id)) {
                 continue;

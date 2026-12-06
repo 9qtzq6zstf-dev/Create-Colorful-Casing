@@ -104,7 +104,7 @@ public final class CasingSampler {
     public static TextureAtlasSprite getSpriteForBlock(BlockState state) {
         Block block = state.getBlock();
         return SPRITE_CACHE.computeIfAbsent(block, b -> {
-            Block source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.SOURCE_CASINGS.get(b);
+            Block source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.source(b);
             if (source == null) {
                 return sprite(CasingSprites.plain(b, "all"));
             }
@@ -124,8 +124,8 @@ public final class CasingSampler {
     public static void refreshCache() {
         SPRITE_CACHE.clear();
         CACHED_CASINGS.clear();
-        for (Block block : com.gallium0202.createcolorfulcasing.registry.DynamicCasings.SOURCE_CASINGS.keySet()) {
-            Block source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.SOURCE_CASINGS.get(block);
+        for (Block block : com.gallium0202.createcolorfulcasing.registry.DynamicCasings.activeSources().keySet()) {
+            Block source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.source(block);
             if (source != null) {
                 CasingFaces faces = CasingFaces.resolve(source);
                 String label = faces.labels().isEmpty() ? "all" : faces.labels().get(0);

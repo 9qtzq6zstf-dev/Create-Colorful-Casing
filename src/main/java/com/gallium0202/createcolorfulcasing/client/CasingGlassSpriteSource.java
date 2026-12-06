@@ -44,7 +44,7 @@ public class CasingGlassSpriteSource implements SpriteSource {
     public void run(ResourceManager manager, Output output) {
         CornerConfig.reload();
         int added = 0;
-        for (var entry : DynamicCasings.SOURCE_CASINGS.entrySet()) {
+        for (var entry : DynamicCasings.activeSources().entrySet()) {
             Block glassBlock = entry.getKey();
             Block source = entry.getValue();
             CasingFaces faces = CasingFaces.resolve(source);

@@ -86,10 +86,14 @@ public final class DynamicCasingPack {
     private static Map<ResourceLocation, byte[]> buildAssets() {
         Map<ResourceLocation, byte[]> map = new LinkedHashMap<>();
 
-        for (Map.Entry<Block, Block> entry : DynamicCasings.SOURCE_CASINGS.entrySet()) {
-            Block glass = entry.getKey();
-            Block source = entry.getValue();
+        for (Block glass : DynamicCasings.SOURCE_IDS.keySet()) {
             String name = BuiltInRegistries.BLOCK.getKey(glass).getPath();
+            if (!DynamicCasings.isActive(glass)) {
+                put(map, "blockstates/" + name + ".json",
+                        "{\n  \"variants\": {\"\": {\"model\": \"minecraft:block/air\"}}\n}\n");
+                continue;
+            }
+            Block source = DynamicCasings.source(glass);
 
             put(map, "blockstates/" + name + ".json",
                     "{\n  \"variants\": {\"\": {\"model\": \""
@@ -120,7 +124,7 @@ public final class DynamicCasingPack {
 
     private static Map<ResourceLocation, byte[]> buildData() {
         Map<ResourceLocation, byte[]> map = new LinkedHashMap<>();
-        for (Block glass : DynamicCasings.SOURCE_CASINGS.keySet()) {
+        for (Block glass : DynamicCasings.activeSources().keySet()) {
             String name = BuiltInRegistries.BLOCK.getKey(glass).getPath();
             put(map, "loot_table/blocks/" + name + ".json",
                     "{\n  \"type\": \"minecraft:block\",\n  \"pools\": [{\n"

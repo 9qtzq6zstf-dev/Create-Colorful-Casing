@@ -6,6 +6,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -23,7 +24,10 @@ public final class ModCreativeTabs {
                     .icon(() -> DynamicCasings.ITEMS.isEmpty()
                             ? new ItemStack(Blocks.GLASS)
                             : new ItemStack(DynamicCasings.ITEMS.get(0).get()))
-                    .displayItems((params, output) -> DynamicCasings.ITEMS
-                            .forEach(item -> output.accept(item.get())))
+                    .displayItems((params, output) -> {
+                        for (Block glass : DynamicCasings.activeSources().keySet()) {
+                            output.accept(new ItemStack(glass));
+                        }
+                    })
                     .build());
 }
