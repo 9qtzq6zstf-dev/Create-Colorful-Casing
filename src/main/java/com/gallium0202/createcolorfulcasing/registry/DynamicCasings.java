@@ -98,11 +98,20 @@ public final class DynamicCasings {
 
     // ---------------- 扫描 ----------------
 
-    /** 机壳贴图是否完全不透明（过滤照明机壳，保留终末这类发光但不透明的机壳）。 */
+    /** 机壳贴图是否完全不透明：按 blockstate -> model 链找主贴图。 */
     private static boolean textureOpaque(ResourceLocation blockId) {
-        java.nio.file.Path png = findResource(blockId.getNamespace(),
-                "assets/" + blockId.getNamespace() + "/textures/block/"
-                        + blockId.getPath() + ".png");
+        String texture = primaryTexture(blockId);
+        ResourceLocation tex;
+        if (texture == null) {
+            tex = ResourceLocation.fromNamespaceAndPath(blockId.getNamespace(),
+                    "block/" + blockId.getPath());
+        } else if (texture.contains(":")) {
+            tex = ResourceLocation.parse(texture);
+        } else {
+            tex = ResourceLocation.fromNamespaceAndPath(blockId.getNamespace(), texture);
+        }
+        java.nio.file.Path png = findResource(tex.getNamespace(),
+                "assets/" + tex.getNamespace() + "/textures/" + tex.getPath() + ".png");
         if (png == null) {
             return true;
         }
@@ -121,6 +130,90 @@ public final class DynamicCasings {
             return true;
         } catch (Exception e) {
             return true;
+        }
+    }
+
+    /** 取模型里最有代表性的贴图（all/side/end/up...）。 */
+    private static String primaryTexture(ResourceLocation blockId) {
+        com.google.gson.JsonObject blockstate = readJson(blockId.getNamespace(),
+                "blockstates/" + blockId.getPath() + ".json");
+        String model = modelFromBlockstate(blockstate);
+        if (model == null) {
+            return null;
+        }
+        java.util.Map<String, String> textures = new java.util.LinkedHashMap<>();
+        String current = model;
+        for (int depth = 0; depth < 10 && current != null; depth++) {
+            com.google.gson.JsonObject json = readModel(current);
+            if (json == null) {
+                break;
+            }
+            if (json.has("textures")) {
+                for (var e : json.getAsJsonObject("textures").entrySet()) {
+                    textures.putIfAbsent(e.getKey(), e.getValue().getAsString());
+                }
+            }
+            current = json.has("parent") ? json.get("parent").getAsString() : null;
+        }
+        for (String key : new String[]{"all", "side", "end", "up", "down", "particle"}) {
+            String value = textures.get(key);
+            if (value != null && !value.startsWith("#")) {
+                return value;
+            }
+        }
+        for (String value : textures.values()) {
+            if (!value.startsWith("#")) {
+                return value;
+            }
+        }
+        return null;
+    }
+
+    private static String modelFromBlockstate(com.google.gson.JsonObject json) {
+        if (json == null) {
+            return null;
+        }
+        if (json.has("variants")) {
+            for (var e : json.getAsJsonObject("variants").entrySet()) {
+                var v = e.getValue();
+                if (v.isJsonArray() && v.getAsJsonArray().size() > 0) {
+                    v = v.getAsJsonArray().get(0);
+                }
+                if (v.isJsonObject() && v.getAsJsonObject().has("model")) {
+                    return v.getAsJsonObject().get("model").getAsString();
+                }
+            }
+        }
+        if (json.has("multipart")) {
+            for (var part : json.getAsJsonArray("multipart")) {
+                if (part.isJsonObject() && part.getAsJsonObject().has("apply")) {
+                    var apply = part.getAsJsonObject().getAsJsonObject("apply");
+                    if (apply.has("model")) {
+                        return apply.get("model").getAsString();
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static com.google.gson.JsonObject readModel(String modelId) {
+        String ns = modelId.contains(":") ? modelId.substring(0, modelId.indexOf(':')) : "minecraft";
+        String path = modelId.contains(":") ? modelId.substring(modelId.indexOf(':') + 1) : modelId;
+        return readJson(ns, "models/" + path + ".json");
+    }
+
+    private static com.google.gson.JsonObject readJson(String namespace, String path) {
+        java.nio.file.Path file = findResource(namespace, "assets/" + namespace + "/" + path);
+        if (file == null) {
+            return null;
+        }
+        try (var in = java.nio.file.Files.newInputStream(file)) {
+            return com.google.gson.JsonParser.parseString(
+                    new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+        } catch (Exception e) {
+            return null;
         }
     }
 
