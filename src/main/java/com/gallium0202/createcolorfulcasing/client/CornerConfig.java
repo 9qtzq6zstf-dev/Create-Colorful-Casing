@@ -207,8 +207,6 @@ public final class CornerConfig {
         } catch (IOException e) {
             CreateColorfulCasing.LOGGER.error("[CornerConfig] 读取配置失败: {}", path, e);
         }
-        CreateColorfulCasing.LOGGER.info("[CornerConfig] 解析结果: {} default={}",
-                VALUES, java.util.Arrays.toString(defaultSizes));
     }
 
     private static int[] parseSizes(String raw) {
