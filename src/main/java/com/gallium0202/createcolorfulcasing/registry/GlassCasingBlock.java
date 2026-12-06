@@ -26,10 +26,24 @@ public class GlassCasingBlock extends TransparentBlock {
     }
 
     /**
-     * 名字交给语言文件格式化：%s 是源机壳的本地化名称。
-     * 目前维护 en_us 与 zh_cn 两条键，不做任何字符串匹配。
+     * 在源机壳本地化名称里把「机壳 / 機殼 / Casing」替换成玻璃版本，
+     * 得到「安山玻璃机壳」这种词中形式。
+     * 未识别的语言形态回退到语言文件的「玻璃%s」格式。
      */
+    private static final String[][] CASING_WORDS = {
+            {"机壳", "玻璃机壳"},
+            {"機殼", "玻璃機殼"},
+            {"Casing", "Glass Casing"},
+            {"casing", "glass casing"},
+    };
+
     public static MutableComponent displayName(Block source) {
+        String name = source.getName().getString();
+        for (String[] pair : CASING_WORDS) {
+            if (name.contains(pair[0])) {
+                return Component.literal(name.replace(pair[0], pair[1]));
+            }
+        }
         return Component.translatable("block.create_colorful_casing.glass_casing.name",
                 source.getName());
     }
