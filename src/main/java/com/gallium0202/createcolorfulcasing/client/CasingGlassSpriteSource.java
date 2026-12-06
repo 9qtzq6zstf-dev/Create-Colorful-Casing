@@ -49,26 +49,26 @@ public class CasingGlassSpriteSource implements SpriteSource {
         int added = 0;
         for (var entry : casings.entrySet()) {
             Block glass = entry.getKey();
-            Block block = entry.getValue();
-            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(glass);
+            Block source = entry.getValue();
+            ResourceLocation sourceId = BuiltInRegistries.BLOCK.getKey(source);
 
             int[] cornerSizes = CornerConfig.sizes(glass);
 
             // plain：16x16
-            NativeImage plain = compose(manager, GLASS_PLAIN, texture(id, ""),
+            NativeImage plain = compose(manager, GLASS_PLAIN, texture(sourceId, ""),
                     buildMask(manager, cornerSizes, false));
             if (plain != null) {
-                addSprite(output, CasingSprites.plain(block), plain);
+                addSprite(output, CasingSprites.plain(source), plain);
                 added++;
             } else {
-                CreateColorfulCasing.LOGGER.warn("[CasingSampler] 缺少 plain 贴图: {}", id);
+                CreateColorfulCasing.LOGGER.warn("[CasingSampler] 缺少 plain 贴图: {}", sourceId);
             }
 
             // connected：128x128（缺 *_connected 的机壳跳过）
             NativeImage connected = compose(manager, GLASS_CONNECTED,
-                    texture(id, "_connected"), buildMask(manager, cornerSizes, true));
+                    texture(sourceId, "_connected"), buildMask(manager, cornerSizes, true));
             if (connected != null) {
-                addSprite(output, CasingSprites.connected(block), connected);
+                addSprite(output, CasingSprites.connected(source), connected);
                 added++;
             }
         }
