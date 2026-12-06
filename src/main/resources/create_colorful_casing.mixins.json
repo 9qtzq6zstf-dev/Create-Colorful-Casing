@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "com.gallium0202.createcolorfulcasing.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}
