@@ -1,3 +1,4 @@
 {
-  "itemGroup.create_colorful_casing.glass_casings": "Glass Casings"
+  "itemGroup.create_colorful_casing.glass_casings": "Glass Casings",
+  "block.create_colorful_casing.glass_casing.name": "Glass %s"
 }

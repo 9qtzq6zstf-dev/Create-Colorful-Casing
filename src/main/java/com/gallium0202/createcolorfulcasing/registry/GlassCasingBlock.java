@@ -25,18 +25,12 @@ public class GlassCasingBlock extends TransparentBlock {
         return displayName(source);
     }
 
-    /** 安山机壳 -> 安山玻璃机壳；Andesite Casing -> Andesite Glass Casing */
+    /**
+     * 名字交给语言文件格式化：%s 是源机壳的本地化名称。
+     * 目前维护 en_us 与 zh_cn 两条键，不做任何字符串匹配。
+     */
     public static MutableComponent displayName(Block source) {
-        String name = source.getName().getString();
-        if (name.contains("机壳")) {
-            name = name.replace("机壳", "玻璃机壳");
-        } else if (name.contains("Casing")) {
-            name = name.replace("Casing", "Glass Casing");
-        } else if (name.contains("casing")) {
-            name = name.replace("casing", "glass casing");
-        } else {
-            name = name + " Glass Casing";
-        }
-        return Component.literal(name);
+        return Component.translatable("block.create_colorful_casing.glass_casing.name",
+                source.getName());
     }
 }

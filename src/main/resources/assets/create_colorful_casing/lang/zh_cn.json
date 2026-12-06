@@ -1,3 +1,4 @@
 {
-  "itemGroup.create_colorful_casing.glass_casings": "玻璃机壳"
+  "itemGroup.create_colorful_casing.glass_casings": "玻璃机壳",
+  "block.create_colorful_casing.glass_casing.name": "玻璃%s"
 }
