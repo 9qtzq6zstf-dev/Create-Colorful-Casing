@@ -63,6 +63,7 @@ public class CasingGlassSpriteSource implements SpriteSource {
             CasingFaces faces = CasingFaces.resolve(source);
 
             // 套壳齿轮侧面：来源机壳自己的 encased_cogwheel_side 贴图
+            // 侧面采样：来源机壳自己的 encased_cogwheel_side[/_connected]
             ResourceLocation sideTex = EncasedTextures.side(source, false);
             ResourceLocation sideConnectedTex = EncasedTextures.side(source, true);
             if (sideTex == null) {
@@ -87,7 +88,7 @@ public class CasingGlassSpriteSource implements SpriteSource {
             NativeImage sideMaskConnected = read(manager, ENCASED_SIDE_MASK_CONNECTED);
             if (sideConnectedTex != null && sideMaskConnected != null) {
                 NativeImage sideConnected = compose(manager, ENCASED_SIDE_BASE_CONNECTED,
-                        png(sideTex, ""), sideMaskConnected);
+                        png(sideConnectedTex, ""), sideMaskConnected);
                 if (sideConnected != null) {
                     addSprite(output, CasingSprites.encasedSideConnected(source), sideConnected);
                     added++;
@@ -149,12 +150,13 @@ public class CasingGlassSpriteSource implements SpriteSource {
         }
         NativeImage out = new NativeImage(base.getWidth(), base.getHeight(), false);
         out.copyFrom(base);
-        int w = Math.min(out.getWidth(), source.getWidth());
-        int h = Math.min(out.getHeight(), source.getHeight());
+        int w = out.getWidth();
+        int h = out.getHeight();
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 if ((mask.getPixelRGBA(x % mask.getWidth(), y % mask.getHeight()) & 0xFF000000) != 0) {
-                    out.setPixelRGBA(x, y, source.getPixelRGBA(x, y));
+                    out.setPixelRGBA(x, y, source.getPixelRGBA(
+                            x % source.getWidth(), y % source.getHeight()));
                 }
             }
         }

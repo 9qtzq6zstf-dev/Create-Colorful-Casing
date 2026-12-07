@@ -159,7 +159,7 @@ public final class DynamicCasingPack {
                                     + "    \"axis=z\": {\"model\": \"" + ns + ":block/" + name
                                     + "\", \"x\": 90, \"y\": 180, \"uvlock\": true}\n  }\n}\n");
                     put(map, "models/block/" + name + ".json",
-                            EncasedModels.build("create_colorful_casing:block/encased_shaft/block",
+                            EncasedModels.build("create:block/encased_shaft/block",
                                     casing, opening, null));
                 }
                 case COGWHEEL, LARGE_COGWHEEL -> {
@@ -170,7 +170,7 @@ public final class DynamicCasingPack {
                     String[] suffixes = {"", "_top", "_bottom", "_top_bottom"};
                     for (int i = 0; i < parts.length; i++) {
                         put(map, "models/block/" + name + suffixes[i] + ".json",
-                                EncasedModels.build("create_colorful_casing:block/" + base + parts[i], casing, opening, side));
+                                EncasedModels.build("create:block/" + base + parts[i], casing, opening, side));
                     }
                     StringBuilder bs = new StringBuilder("{\n  \"variants\": {\n");
                     String[] axes = {"x", "y", "z"};

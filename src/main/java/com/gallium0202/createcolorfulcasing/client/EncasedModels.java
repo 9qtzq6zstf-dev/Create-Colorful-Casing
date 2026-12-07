@@ -14,11 +14,10 @@ public final class EncasedModels {
     private EncasedModels() {
     }
 
-    public static String build(String baseModel, String casing, String opening, String side) {
-        JsonObject base = readModel(baseModel);
-        JsonObject out = base == null ? new JsonObject() : base.deepCopy();
+    public static String build(String parentModel, String casing, String opening, String side) {
+        JsonObject out = new JsonObject();
+        out.addProperty("parent", parentModel);
         out.addProperty("render_type", "minecraft:cutout_mipped");
-
         JsonObject textures = new JsonObject();
         textures.addProperty("casing", casing);
         textures.addProperty("particle", casing);
