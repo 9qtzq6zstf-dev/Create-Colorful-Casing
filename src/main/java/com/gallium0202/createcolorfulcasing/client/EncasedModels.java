@@ -31,6 +31,60 @@ public final class EncasedModels {
         return out.toString();
     }
 
+    /** 轴：按 top/bottom 删除顶部/底部边框与内部水平面。 */
+    public static String buildShaft(String casing, String opening, boolean top, boolean bottom) {
+        JsonObject base = readModel("create_colorful_casing:block/encased_shaft/block");
+        JsonObject out = base == null ? new JsonObject() : base.deepCopy();
+        out.addProperty("parent", "block/block");
+        out.addProperty("render_type", "minecraft:cutout_mipped");
+        JsonObject textures = new JsonObject();
+        textures.addProperty("casing", casing);
+        textures.addProperty("particle", casing);
+        textures.addProperty("opening", opening);
+        textures.addProperty("1", opening);
+        out.add("textures", textures);
+
+        if (base != null && base.has("elements")) {
+            com.google.gson.JsonArray elements = new com.google.gson.JsonArray();
+            for (var element : base.getAsJsonArray("elements")) {
+                JsonObject copy = stripShaftFaces(element.getAsJsonObject(), top, bottom);
+                if (copy == null) {
+                    continue;
+                }
+                elements.add(copy);
+            }
+            out.add("elements", elements);
+        }
+        return out.toString();
+    }
+
+    private static JsonObject stripShaftFaces(JsonObject element, boolean top, boolean bottom) {
+        JsonObject copy = element.deepCopy();
+        com.google.gson.JsonArray from = copy.getAsJsonArray("from");
+        com.google.gson.JsonArray to = copy.getAsJsonArray("to");
+        if (from == null || to == null) {
+            return copy;
+        }
+        double minY = from.get(1).getAsDouble();
+        double maxY = to.get(1).getAsDouble();
+        if (top && minY >= 15) {
+            return null;
+        }
+        if (bottom && maxY <= 1) {
+            return null;
+        }
+        JsonObject faces = copy.getAsJsonObject("faces");
+        if (faces != null) {
+            if (top && Math.abs(maxY - 15) < 0.01) {
+                faces.remove("up");
+            }
+            if (bottom && Math.abs(minY - 1) < 0.01) {
+                faces.remove("down");
+            }
+        }
+        return copy;
+    }
+
     private static JsonObject readModel(String modelId) {
         String ns = modelId.contains(":") ? modelId.substring(0, modelId.indexOf(':'))
                 : "create_colorful_casing";

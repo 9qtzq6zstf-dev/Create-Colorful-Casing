@@ -15,7 +15,13 @@ import com.simibubi.create.content.kinetics.simpleRelays.SimpleKineticBlockEntit
 import com.simibubi.create.content.kinetics.simpleRelays.encased.EncasedCogwheelBlock;
 import com.simibubi.create.content.kinetics.simpleRelays.encased.EncasedShaftBlock;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -75,9 +81,65 @@ public final class EncasedVariants {
 
     /** 复用 Create 的 BE 类型，保持飞轮渲染；validBlocks 里补上我们的方块。 */
     public static class GlassEncasedShaftBlock extends EncasedShaftBlock {
+        public static final net.minecraft.world.level.block.state.properties.BooleanProperty TOP =
+                net.minecraft.world.level.block.state.properties.BooleanProperty.create("top");
+        public static final net.minecraft.world.level.block.state.properties.BooleanProperty BOTTOM =
+                net.minecraft.world.level.block.state.properties.BooleanProperty.create("bottom");
+
         public GlassEncasedShaftBlock(BlockBehaviour.Properties properties,
                                       java.util.function.Supplier<Block> casing) {
             super(properties, casing);
+            registerDefaultState(defaultBlockState().setValue(TOP, false).setValue(BOTTOM, false));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(
+                net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+            super.createBlockStateDefinition(builder);
+            builder.add(TOP, BOTTOM);
+        }
+
+        @Override
+        public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+            BlockState state = super.getStateForPlacement(context);
+            if (state == null) {
+                return null;
+            }
+            Direction.Axis axis = state.getValue(
+                    com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock.AXIS);
+            BlockPos pos = context.getClickedPos();
+            return state.setValue(TOP, isShaftAt(context.getLevel(), pos.relative(Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE))))
+                    .setValue(BOTTOM, isShaftAt(context.getLevel(), pos.relative(Direction.fromAxisAndDirection(axis, Direction.AxisDirection.NEGATIVE))));
+        }
+
+        @Override
+        public void onPlace(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+                            BlockState oldState, boolean movedByPiston) {
+            super.onPlace(state, level, pos, oldState, movedByPiston);
+            refresh(state, level, pos);
+        }
+
+        @Override
+        public void neighborChanged(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+                                    Block block, BlockPos fromPos, boolean isMoving) {
+            super.neighborChanged(state, level, pos, block, fromPos, isMoving);
+            refresh(state, level, pos);
+        }
+
+        private static void refresh(BlockState state, net.minecraft.world.level.Level level, BlockPos pos) {
+            Direction.Axis axis = state.getValue(
+                    com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock.AXIS);
+            boolean top = isShaftAt(level, pos.relative(Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE)));
+            boolean bottom = isShaftAt(level, pos.relative(Direction.fromAxisAndDirection(axis, Direction.AxisDirection.NEGATIVE)));
+            if (state.getValue(TOP) != top || state.getValue(BOTTOM) != bottom) {
+                level.setBlock(pos, state.setValue(TOP, top).setValue(BOTTOM, bottom), 2);
+            }
+        }
+
+        private static boolean isShaftAt(net.minecraft.world.level.Level level, BlockPos pos) {
+            Block block = level.getBlockState(pos).getBlock();
+            return block instanceof EncasedShaftBlock
+                    || block instanceof com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
         }
 
         @Override
