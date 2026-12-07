@@ -15,9 +15,11 @@ import com.simibubi.create.content.kinetics.simpleRelays.SimpleKineticBlockEntit
 import com.simibubi.create.content.kinetics.simpleRelays.encased.EncasedCogwheelBlock;
 import com.simibubi.create.content.kinetics.simpleRelays.encased.EncasedShaftBlock;
 
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -84,6 +86,12 @@ public final class EncasedVariants {
         public BlockEntityType<? extends KineticBlockEntity> getBlockEntityType() {
             return AllBlockEntityTypes.ENCASED_SHAFT.get();
         }
+
+        @Override
+        public boolean skipRendering(BlockState state, BlockState adjacent, Direction side) {
+            Block block = adjacent.getBlock();
+            return block instanceof EncasedShaftBlock || block instanceof EncasedCogwheelBlock;
+        }
     }
 
     public static class GlassEncasedCogwheelBlock extends EncasedCogwheelBlock {
@@ -96,6 +104,12 @@ public final class EncasedVariants {
         public BlockEntityType<? extends SimpleKineticBlockEntity> getBlockEntityType() {
             return isLarge ? AllBlockEntityTypes.ENCASED_LARGE_COGWHEEL.get()
                     : AllBlockEntityTypes.ENCASED_COGWHEEL.get();
+        }
+
+        @Override
+        public boolean skipRendering(BlockState state, BlockState adjacent, Direction side) {
+            Block block = adjacent.getBlock();
+            return block instanceof EncasedShaftBlock || block instanceof EncasedCogwheelBlock;
         }
     }
 
