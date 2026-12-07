@@ -40,15 +40,15 @@ public final class CornerConfig {
     private static final int MAX = 8;
     private static final int[] DEFAULT = {3, 3, 3, 3};
 
-    /** 代码内置例外：只写与全局默认不同的机壳。 */
+    /** 代码内置例外：按源机壳 id，只写与全局默认不同的机壳。 */
     private static final Map<String, Map<String, int[]>> BUILTIN = Map.of(
-            "create_colorful_casing:copper_glass_casing",
+            "create:copper_casing",
             Map.of("all", new int[]{4, 4, 4, 4}),
-            "create_colorful_casing:refined_radiance_glass_casing",
+            "create:refined_radiance_casing",
             Map.of("all", new int[]{4, 4, 4, 4}),
-            "create_colorful_casing:biotech_glass_casing",
+            "create_biotech:biotech_casing",
             Map.of("all", new int[]{4, 4, 4, 4}),
-            "create_colorful_casing:void_glass_casing",
+            "createutilities:void_casing",
             Map.of("all", new int[]{4, 4, 4, 4})
     );
 
@@ -85,24 +85,20 @@ public final class CornerConfig {
 
     /** 玩家配置 > 内置例外 > 全局默认；配置键为源机壳 id。 */
     public static int[] sizes(Block glass, String label) {
-        String glassKey = BuiltInRegistries.BLOCK.getKey(glass).toString();
         ResourceLocation sourceId = DynamicCasings.sourceId(glass);
-        String sourceKey = sourceId == null ? glassKey : sourceId.toString();
+        String sourceKey = sourceId == null
+                ? BuiltInRegistries.BLOCK.getKey(glass).toString()
+                : sourceId.toString();
         Map<String, int[]> perFace = VALUES.get(sourceKey);
         if (perFace != null && perFace.containsKey(label)) {
             return perFace.get(label);
         }
-        // 兼容旧配置：按玻璃机壳 id 写的条目
-        Map<String, int[]> legacy = VALUES.get(glassKey);
-        if (legacy != null && legacy.containsKey(label)) {
-            return legacy.get(label);
-        }
-        return builtin(glassKey, sourceKey, label);
+        return builtin(sourceKey, label);
     }
 
     /** 生成配置时用的初始值。 */
-    private static int[] builtin(String glassKey, String sourceKey, String label) {
-        Map<String, int[]> perFace = BUILTIN.get(glassKey);
+    private static int[] builtin(String sourceKey, String label) {
+        Map<String, int[]> perFace = BUILTIN.get(sourceKey);
         if (perFace != null) {
             return perFace.getOrDefault(label, perFace.getOrDefault("all", defaultSizes));
         }
@@ -122,7 +118,7 @@ public final class CornerConfig {
         out.append("# 玻璃机壳逐面四角采样厚度：tl,tr,bl,br（左上、右上、左下、右下）。\n");
         out.append("# 取值 3~8；3 表示只用 3px 边环。修改后按 F3+T 重载资源。\n");
         out.append("# 段落按【源机壳 id】命名，同一源机壳的所有衍生变体共享配置。\n");
-        out.append("# 铜/光辉/终末/Patina 默认 4，其余默认 3。\n\n");
+        out.append("# 铜/光辉/生物科技/虚空/Patina 默认 4，其余默认 3。\n\n");
         out.append("[default]\n");
         out.append("sizes = [3, 3, 3, 3]\n");
         for (Block glass : DynamicCasings.activeSources().keySet()) {
@@ -143,13 +139,12 @@ public final class CornerConfig {
         String sourceKey = sourceId == null ? id : sourceId.toString();
         int colon = sourceKey.indexOf(':');
         String namespace = colon > 0 ? sourceKey.substring(0, colon) : sourceKey;
-        boolean special = BUILTIN.containsKey(id) || BUILTIN.containsKey(sourceKey)
-                || BY_NAMESPACE.containsKey(namespace);
+        boolean special = BUILTIN.containsKey(sourceKey) || BY_NAMESPACE.containsKey(namespace);
         out.append("\n# ").append(special ? "内置默认 4" : "默认 3")
                 .append("（源机壳 ").append(sourceKey).append("）\n");
         out.append("[\"").append(sourceKey).append("\"]\n");
         for (String label : faces.labels()) {
-            int[] sizes = builtin(id, sourceKey, label);
+            int[] sizes = builtin(sourceKey, label);
             out.append(label).append(" = [").append(sizes[0]).append(", ")
                     .append(sizes[1]).append(", ").append(sizes[2]).append(", ")
                     .append(sizes[3]).append("]\n");
@@ -164,7 +159,7 @@ public final class CornerConfig {
             ResourceLocation sourceId = DynamicCasings.sourceId(glass);
             String id = BuiltInRegistries.BLOCK.getKey(glass).toString();
             String sourceKey = sourceId == null ? id : sourceId.toString();
-            if (present.contains(sourceKey) || present.contains(id)) {
+            if (present.contains(sourceKey)) {
                 continue;
             }
             appendCasing(out, glass);
