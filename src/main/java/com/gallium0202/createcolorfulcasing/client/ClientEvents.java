@@ -15,6 +15,7 @@ public final class ClientEvents {
     }
 
     public static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        event.enqueueWork(com.gallium0202.createcolorfulcasing.client.BannerConfig::load);
         CasingCT.registerAll();
     }
 

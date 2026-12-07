@@ -79,7 +79,7 @@ public final class CreativeTabRenderer {
             int width = rect[2] - rect[0] + 18;
             ResourceLocation sprite = banners.getOrDefault(entry.getKey(), FALLBACK);
             graphics.blitSprite(sprite, x, y, width, 18);
-            Component name = Component.translatable(LANG_PREFIX + entry.getKey());
+            Component name = CreativeTabTitles.titleFor(entry.getKey());
             graphics.drawString(screen.getMinecraft().font, name, x + 6, y + 5, 0xFFFFFFFF, true);
         }
     }
