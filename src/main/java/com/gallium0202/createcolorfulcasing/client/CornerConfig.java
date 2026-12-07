@@ -5,9 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -17,6 +15,7 @@ import com.gallium0202.createcolorfulcasing.CreateColorfulCasing;
 import com.gallium0202.createcolorfulcasing.registry.DynamicCasings;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -25,21 +24,29 @@ import net.neoforged.fml.loading.FMLPaths;
 /**
  * 每个玻璃机壳、每个贴图组独立的四角厚度配置。
  *
+ * <p>取值优先级：玩家配置条目 &gt; 代码内置例外 &gt; [default]。</p>
+ *
  * <pre>
  * [default]
  * sizes = [3, 3, 3, 3]
  *
- * ["create_colorful_casing:railway_glass_casing"]
- * end  = [3, 3, 3, 3]
- * side = [3, 3, 3, 3]
+ * ["create_colorful_casing:copper_glass_casing"]
+ * all = [4, 4, 4, 4]
  * </pre>
- * 数组顺序 tl,tr,bl,br；3 表示只用 3px 边环。
  */
 @OnlyIn(Dist.CLIENT)
 public final class CornerConfig {
     private static final int MIN = 3;
     private static final int MAX = 8;
     private static final int[] DEFAULT = {3, 3, 3, 3};
+
+    /** 代码内置例外：只写与全局默认不同的机壳。 */
+    private static final Map<String, Map<String, int[]>> BUILTIN = Map.of(
+            "create_colorful_casing:copper_glass_casing",
+            Map.of("all", new int[]{4, 4, 4, 4}),
+            "create_colorful_casing:refined_radiance_glass_casing",
+            Map.of("all", new int[]{4, 4, 4, 4})
+    );
 
     private static final Pattern SECTION = Pattern.compile("^\\[\\s*\"?(.+?)\"?\\s*\\]$");
     private static final Pattern ENTRY = Pattern.compile("^([A-Za-z0-9_]+)\\s*=\\s*\\[([^\\]]*)\\]$");
@@ -60,78 +67,60 @@ public final class CornerConfig {
         Path path = file();
         if (!Files.isRegularFile(path)) {
             writeTemplate(path);
-        } else {
-            parse(path);
-            appendMissing(path);
             parse(path);
         }
+        parse(path);
+        appendMissing(path);
+        parse(path);
     }
 
+    /** 玩家配置 > 内置例外 > 全局默认。 */
     public static int[] sizes(Block glass, String label) {
-        Map<String, int[]> perFace = VALUES.get(BuiltInRegistries.BLOCK.getKey(glass).toString());
-        if (perFace == null) {
-            return defaultSizes;
+        String id = BuiltInRegistries.BLOCK.getKey(glass).toString();
+        Map<String, int[]> perFace = VALUES.get(id);
+        if (perFace != null && perFace.containsKey(label)) {
+            return perFace.get(label);
         }
-        return perFace.getOrDefault(label, defaultSizes);
+        return builtin(id, label);
+    }
+
+    /** 生成配置时用的初始值。 */
+    private static int[] builtin(String id, String label) {
+        Map<String, int[]> perFace = BUILTIN.get(id);
+        if (perFace != null) {
+            return perFace.getOrDefault(label, perFace.getOrDefault("all", defaultSizes));
+        }
+        return defaultSizes;
     }
 
     // ---------------- 文件 ----------------
 
     private static void writeTemplate(Path path) {
         StringBuilder out = new StringBuilder();
-        out.append("# 玻璃机壳逐面四角采样厚度：tl,tr,bl,br（左上、右上、左下、右下）\n");
-        out.append("# 3~8；3 表示只用 3px 边环。修改后按 F3+T 重载资源。\n\n");
+        out.append("# 玻璃机壳逐面四角采样厚度：tl,tr,bl,br（左上、右上、左下、右下）。\n");
+        out.append("# 取值 3~8；3 表示只用 3px 边环。修改后按 F3+T 重载资源。\n");
+        out.append("# 下面列出所有已注册机壳；铜与光辉默认 4，其余默认 3。\n\n");
         out.append("[default]\n");
         out.append("sizes = [3, 3, 3, 3]\n");
-
-        // 预留：玩家要手动填写默认角厚的机壳
-        out.append("\n# ===================== 手动填写区 =====================\n");
-        out.append("# 下面三台机壳默认角厚留给你填，改完后按 F3+T 生效。\n");
-        out.append("# 数组顺序：tl, tr, bl, br（左上、右上、左下、右下），取值 3~8。\n");
-
-        Map<String, String> reserved = new java.util.LinkedHashMap<>();
-        reserved.put("create_colorful_casing:railway_glass_casing", "列车机壳：end = 顶/底，side = 四个侧面");
-        reserved.put("create_colorful_casing:refined_radiance_glass_casing", "光辉机壳：all = 六面");
-        reserved.put("create_colorful_casing:copper_glass_casing", "铜机壳：all = 六面");
-
-        Set<String> written = new LinkedHashSet<>();
-        for (Map.Entry<Block, Block> entry : DynamicCasings.activeSources().entrySet()) {
-            String id = BuiltInRegistries.BLOCK.getKey(entry.getKey()).toString();
-            String hint = reserved.get(id);
-            if (hint != null) {
-                out.append("\n# ").append(hint).append("\n");
-                Map<String, int[]> defs = switch (id) {
-                    case "create_colorful_casing:railway_glass_casing" -> Map.of(
-                            "end", new int[]{3, 3, 3, 3},
-                            "side", new int[]{3, 3, 3, 3});
-                    default -> Map.of("all", new int[]{4, 4, 4, 4});
-                };
-                appendCasing(out, entry.getKey(), entry.getValue(), defs);
-                written.add(id);
-            }
-        }
-
-        out.append("\n# ===================== 其余机壳（自动生成） =====================\n");
-        for (Map.Entry<Block, Block> entry : DynamicCasings.activeSources().entrySet()) {
-            String id = BuiltInRegistries.BLOCK.getKey(entry.getKey()).toString();
-            if (!written.contains(id)) {
-                appendCasing(out, entry.getKey(), entry.getValue());
-            }
+        for (Block glass : DynamicCasings.activeSources().keySet()) {
+            appendCasing(out, glass);
         }
         write(path, out.toString(), false);
         CreateColorfulCasing.LOGGER.info("[CornerConfig] 已生成配置文件: {}", path);
     }
 
-    private static void appendCasing(StringBuilder out, Block glass, Block source) {
-        appendCasing(out, glass, source, Map.of());
-    }
-
-    private static void appendCasing(StringBuilder out, Block glass, Block source,
-                                     Map<String, int[]> defaults) {
+    private static void appendCasing(StringBuilder out, Block glass) {
+        Block source = DynamicCasings.source(glass);
+        if (source == null) {
+            return;
+        }
+        String id = BuiltInRegistries.BLOCK.getKey(glass).toString();
         CasingFaces faces = CasingFaces.resolve(source);
-        out.append("\n[\"").append(BuiltInRegistries.BLOCK.getKey(glass)).append("\"]\n");
+        boolean special = BUILTIN.containsKey(id);
+        out.append("\n# ").append(special ? "内置默认 4" : "默认 3").append("\n");
+        out.append("[\"").append(id).append("\"]\n");
         for (String label : faces.labels()) {
-            int[] sizes = defaults.getOrDefault(label, new int[]{3, 3, 3, 3});
+            int[] sizes = builtin(id, label);
             out.append(label).append(" = [").append(sizes[0]).append(", ")
                     .append(sizes[1]).append(", ").append(sizes[2]).append(", ")
                     .append(sizes[3]).append("]\n");
@@ -139,15 +128,15 @@ public final class CornerConfig {
     }
 
     private static void appendMissing(Path path) {
-        Set<String> present = new LinkedHashSet<>(VALUES.keySet());
+        Set<String> present = new java.util.LinkedHashSet<>(VALUES.keySet());
         StringBuilder out = new StringBuilder();
         int added = 0;
-        for (Map.Entry<Block, Block> entry : DynamicCasings.activeSources().entrySet()) {
-            String id = BuiltInRegistries.BLOCK.getKey(entry.getKey()).toString();
+        for (Block glass : DynamicCasings.activeSources().keySet()) {
+            String id = BuiltInRegistries.BLOCK.getKey(glass).toString();
             if (present.contains(id)) {
                 continue;
             }
-            appendCasing(out, entry.getKey(), entry.getValue());
+            appendCasing(out, glass);
             added++;
         }
         if (added > 0) {
