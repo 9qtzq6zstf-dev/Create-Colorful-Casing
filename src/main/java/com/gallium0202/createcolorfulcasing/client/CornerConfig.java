@@ -83,16 +83,21 @@ public final class CornerConfig {
         parse(path);
     }
 
-    /** 玩家配置 > 内置例外 > 全局默认。 */
+    /** 玩家配置 > 内置例外 > 全局默认；配置键为源机壳 id。 */
     public static int[] sizes(Block glass, String label) {
-        String id = BuiltInRegistries.BLOCK.getKey(glass).toString();
-        Map<String, int[]> perFace = VALUES.get(id);
+        String glassKey = BuiltInRegistries.BLOCK.getKey(glass).toString();
+        ResourceLocation sourceId = DynamicCasings.sourceId(glass);
+        String sourceKey = sourceId == null ? glassKey : sourceId.toString();
+        Map<String, int[]> perFace = VALUES.get(sourceKey);
         if (perFace != null && perFace.containsKey(label)) {
             return perFace.get(label);
         }
-        ResourceLocation sourceId = DynamicCasings.sourceId(glass);
-        String sourceKey = sourceId == null ? id : sourceId.toString();
-        return builtin(id, sourceKey, label);
+        // 兼容旧配置：按玻璃机壳 id 写的条目
+        Map<String, int[]> legacy = VALUES.get(glassKey);
+        if (legacy != null && legacy.containsKey(label)) {
+            return legacy.get(label);
+        }
+        return builtin(glassKey, sourceKey, label);
     }
 
     /** 生成配置时用的初始值。 */
@@ -116,7 +121,8 @@ public final class CornerConfig {
         StringBuilder out = new StringBuilder();
         out.append("# 玻璃机壳逐面四角采样厚度：tl,tr,bl,br（左上、右上、左下、右下）。\n");
         out.append("# 取值 3~8；3 表示只用 3px 边环。修改后按 F3+T 重载资源。\n");
-        out.append("# 下面列出所有已注册机壳；铜与光辉默认 4，其余默认 3。\n\n");
+        out.append("# 段落按【源机壳 id】命名，同一源机壳的所有衍生变体共享配置。\n");
+        out.append("# 铜/光辉/终末/Patina 默认 4，其余默认 3。\n\n");
         out.append("[default]\n");
         out.append("sizes = [3, 3, 3, 3]\n");
         for (Block glass : DynamicCasings.activeSources().keySet()) {
@@ -137,9 +143,11 @@ public final class CornerConfig {
         String sourceKey = sourceId == null ? id : sourceId.toString();
         int colon = sourceKey.indexOf(':');
         String namespace = colon > 0 ? sourceKey.substring(0, colon) : sourceKey;
-        boolean special = BUILTIN.containsKey(id) || BY_NAMESPACE.containsKey(namespace);
-        out.append("\n# ").append(special ? "内置默认 4" : "默认 3").append("\n");
-        out.append("[\"").append(id).append("\"]\n");
+        boolean special = BUILTIN.containsKey(id) || BUILTIN.containsKey(sourceKey)
+                || BY_NAMESPACE.containsKey(namespace);
+        out.append("\n# ").append(special ? "内置默认 4" : "默认 3")
+                .append("（源机壳 ").append(sourceKey).append("）\n");
+        out.append("[\"").append(sourceKey).append("\"]\n");
         for (String label : faces.labels()) {
             int[] sizes = builtin(id, sourceKey, label);
             out.append(label).append(" = [").append(sizes[0]).append(", ")
@@ -153,8 +161,10 @@ public final class CornerConfig {
         StringBuilder out = new StringBuilder();
         int added = 0;
         for (Block glass : DynamicCasings.activeSources().keySet()) {
+            ResourceLocation sourceId = DynamicCasings.sourceId(glass);
             String id = BuiltInRegistries.BLOCK.getKey(glass).toString();
-            if (present.contains(id)) {
+            String sourceKey = sourceId == null ? id : sourceId.toString();
+            if (present.contains(sourceKey) || present.contains(id)) {
                 continue;
             }
             appendCasing(out, glass);
