@@ -121,8 +121,31 @@ public final class CornerConfig {
         out.append("# 铜/光辉/生物科技/虚空/Patina 默认 4，其余默认 3。\n\n");
         out.append("[default]\n");
         out.append("sizes = [3, 3, 3, 3]\n");
+
+        Map<String, java.util.List<Block>> groups = new java.util.LinkedHashMap<>();
         for (Block glass : DynamicCasings.activeSources().keySet()) {
-            appendCasing(out, glass);
+            ResourceLocation sourceId = DynamicCasings.sourceId(glass);
+            if (sourceId == null) {
+                continue;
+            }
+            groups.computeIfAbsent(sourceId.getNamespace(), k -> new java.util.ArrayList<>())
+                    .add(glass);
+        }
+        java.util.List<String> order = new java.util.ArrayList<>(groups.keySet());
+        order.sort((a, b) -> {
+            if (a.equals("create")) {
+                return -1;
+            }
+            if (b.equals("create")) {
+                return 1;
+            }
+            return a.compareTo(b);
+        });
+        for (String namespace : order) {
+            out.append(header(namespace));
+            for (Block glass : groups.get(namespace)) {
+                appendCasing(out, glass);
+            }
         }
         write(path, out.toString(), false);
         CreateColorfulCasing.LOGGER.info("[CornerConfig] 已生成配置文件: {}", path);
@@ -151,9 +174,16 @@ public final class CornerConfig {
         }
     }
 
+    private static String header(String namespace) {
+        String name = com.gallium0202.createcolorfulcasing.client.CreativeTabTitles
+                .displayName(namespace);
+        String line = "# " + "=".repeat(69);
+        return "\n" + line + "\n#  " + name + "  (" + namespace + ")\n" + line + "\n";
+    }
+
     private static void appendMissing(Path path) {
         Set<String> present = new java.util.LinkedHashSet<>(VALUES.keySet());
-        StringBuilder out = new StringBuilder();
+        Map<String, java.util.List<Block>> groups = new java.util.LinkedHashMap<>();
         int added = 0;
         for (Block glass : DynamicCasings.activeSources().keySet()) {
             ResourceLocation sourceId = DynamicCasings.sourceId(glass);
@@ -162,13 +192,22 @@ public final class CornerConfig {
             if (present.contains(sourceKey)) {
                 continue;
             }
-            appendCasing(out, glass);
+            groups.computeIfAbsent(sourceId == null ? "" : sourceId.getNamespace(),
+                    k -> new java.util.ArrayList<>()).add(glass);
             added++;
         }
-        if (added > 0) {
-            write(path, "\n# 自动补全\n" + out, true);
-            CreateColorfulCasing.LOGGER.info("[CornerConfig] 补全 {} 个机壳配置", added);
+        if (added == 0) {
+            return;
         }
+        StringBuilder out = new StringBuilder("\n# 自动补全\n");
+        for (Map.Entry<String, java.util.List<Block>> entry : groups.entrySet()) {
+            out.append(header(entry.getKey()));
+            for (Block glass : entry.getValue()) {
+                appendCasing(out, glass);
+            }
+        }
+        write(path, out.toString(), true);
+        CreateColorfulCasing.LOGGER.info("[CornerConfig] 补全 {} 个机壳配置", added);
     }
 
     private static void write(Path path, String text, boolean append) {
