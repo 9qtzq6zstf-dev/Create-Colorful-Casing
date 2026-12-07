@@ -30,6 +30,8 @@ public class CreateColorfulCasing {
         ModCreativeTabs.TABS.register(modEventBus);
 
         modEventBus.addListener(DynamicCasings::onRegisterBlocks);
+        modEventBus.addListener(
+                com.gallium0202.createcolorfulcasing.registry.EncasedVariants::addToCreate);
         modEventBus.addListener(ModDataGenerators::gatherData);
     }
 }

@@ -1,0 +1,156 @@
+package com.gallium0202.createcolorfulcasing.client;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.decoration.encasing.EncasedBlock;
+import com.simibubi.create.content.decoration.encasing.EncasingRegistry;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.fml.ModList;
+
+/** 从来源机壳自己的套壳模型里读取传动面（opening/4）贴图。 */
+@OnlyIn(Dist.CLIENT)
+public final class EncasedTextures {
+    private static final ResourceLocation FALLBACK =
+            ResourceLocation.fromNamespaceAndPath("create", "block/gearbox");
+
+    private EncasedTextures() {
+    }
+
+    public static ResourceLocation gearbox(Block source) {
+        Block encased = findEncased(source);
+        if (encased != null) {
+            String texture = textureFromBlock(encased, "4");
+            if (texture == null) {
+                texture = textureFromBlock(encased, "opening");
+            }
+            if (texture != null) {
+                return texture.contains(":")
+                        ? ResourceLocation.parse(texture)
+                        : ResourceLocation.fromNamespaceAndPath(
+                                BuiltInRegistries.BLOCK.getKey(encased).getNamespace(), texture);
+            }
+        }
+        ResourceLocation key = BuiltInRegistries.BLOCK.getKey(source);
+        if (key != null && key.getPath().contains("brass")) {
+            return ResourceLocation.fromNamespaceAndPath("create", "block/brass_gearbox");
+        }
+        return FALLBACK;
+    }
+
+    /** 来源机壳套壳模型的侧面贴图（plain / connected）。 */
+    public static ResourceLocation side(Block source, boolean connected) {
+        Block encased = findEncased(source);
+        if (encased == null) {
+            return null;
+        }
+        String texture = textureFromBlock(encased, "side");
+        if (texture == null) {
+            return null;
+        }
+        ResourceLocation id = texture.contains(":")
+                ? ResourceLocation.parse(texture)
+                : ResourceLocation.fromNamespaceAndPath(
+                        BuiltInRegistries.BLOCK.getKey(encased).getNamespace(), texture);
+        if (!connected) {
+            return id;
+        }
+        String path = id.getPath();
+        if (path.endsWith("_connected")) {
+            return id;
+        }
+        return ResourceLocation.fromNamespaceAndPath(id.getNamespace(), path + "_connected");
+    }
+
+    private static Block findEncased(Block source) {
+        for (Block variant : EncasingRegistry.getVariants(AllBlocks.COGWHEEL.get())) {
+            if (variant instanceof EncasedBlock encased && encased.getCasing() == source) {
+                return variant;
+            }
+        }
+        return null;
+    }
+
+    private static String textureFromBlock(Block block, String key) {
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+        String ns = id.getNamespace();
+        String path = id.getPath();
+        var json = readJson(ns, "blockstates/" + path + ".json");
+        String model = modelId(json);
+        if (model == null) {
+            return null;
+        }
+        for (int depth = 0; depth < 10 && model != null; depth++) {
+            var modelJson = readJson(model);
+            if (modelJson == null) {
+                return null;
+            }
+            if (modelJson.has("textures")) {
+                var textures = modelJson.getAsJsonObject("textures");
+                if (textures.has(key)) {
+                    return textures.get(key).getAsString();
+                }
+            }
+            if (!modelJson.has("parent")) {
+                return null;
+            }
+            model = modelJson.get("parent").getAsString();
+            if (!model.contains(":")) {
+                model = "minecraft:" + model;
+            }
+        }
+        return null;
+    }
+
+    private static String modelId(com.google.gson.JsonObject json) {
+        if (json == null || !json.has("variants")) {
+            return null;
+        }
+        for (var entry : json.getAsJsonObject("variants").entrySet()) {
+            var value = entry.getValue();
+            if (value.isJsonArray() && value.getAsJsonArray().size() > 0) {
+                value = value.getAsJsonArray().get(0);
+            }
+            if (value.isJsonObject() && value.getAsJsonObject().has("model")) {
+                return value.getAsJsonObject().get("model").getAsString();
+            }
+        }
+        return null;
+    }
+
+    private static com.google.gson.JsonObject readJson(String namespace, String path) {
+        Path file = findResource(namespace, "assets/" + namespace + "/" + path);
+        if (file == null) {
+            return null;
+        }
+        try (var in = Files.newInputStream(file)) {
+            return com.google.gson.JsonParser
+                    .parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static com.google.gson.JsonObject readJson(String modelId) {
+        String ns = modelId.contains(":") ? modelId.substring(0, modelId.indexOf(':')) : "minecraft";
+        String path = modelId.contains(":") ? modelId.substring(modelId.indexOf(':') + 1) : modelId;
+        return readJson(ns, "models/" + path + ".json");
+    }
+
+    private static Path findResource(String namespace, String path) {
+        try {
+            var info = ModList.get().getModFileById(namespace);
+            return info == null ? null : info.getFile().findResource(path);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+}

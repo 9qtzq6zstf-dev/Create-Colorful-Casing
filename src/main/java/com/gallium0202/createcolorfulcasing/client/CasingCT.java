@@ -39,6 +39,52 @@ public final class CasingCT {
         }
     }
 
+    /** 给套壳变体挂 Create 原版 CT 行为（casing + 侧面）。 */
+    public static void registerEncasedAll() {
+        for (var variant : com.gallium0202.createcolorfulcasing.registry.EncasedVariants.all()) {
+            Block source = DynamicCasings.source(variant.glass());
+            if (source == null) {
+                continue;
+            }
+            CasingFaces faces = CasingFaces.resolve(source);
+            String label = faces.group(Direction.UP);
+            CTSpriteShiftEntry casingShift = CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL,
+                    CasingSprites.plain(source, label), CasingSprites.connected(source, label));
+            CTSpriteShiftEntry sideV = CTSpriteShifter.getCT(AllCTTypes.VERTICAL,
+                    CasingSprites.encasedSide(source), CasingSprites.encasedSideConnected(source));
+            CTSpriteShiftEntry sideH = CTSpriteShifter.getCT(AllCTTypes.HORIZONTAL,
+                    CasingSprites.encasedSide(source), CasingSprites.encasedSideConnected(source));
+            ConnectedTextureBehaviour behaviour = switch (variant.kind()) {
+                case SHAFT -> new com.simibubi.create.content.decoration.encasing.EncasedCTBehaviour(
+                        casingShift);
+                case COGWHEEL -> new com.simibubi.create.content.kinetics.simpleRelays.encased
+                        .EncasedCogCTBehaviour(casingShift,
+                                net.createmod.catnip.data.Couple.create(sideV, sideH));
+                case LARGE_COGWHEEL -> new com.simibubi.create.content.kinetics.simpleRelays.encased
+                        .EncasedCogCTBehaviour(casingShift);
+            };
+            var connectivity = CreateClient.CASING_CONNECTIVITY;
+            if (connectivity != null) {
+                connectivity.make(variant.block(), casingShift, (state, face) -> switch (variant.kind()) {
+                    case SHAFT -> face.getAxis() != state.getValue(
+                            com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock.AXIS);
+                    case COGWHEEL, LARGE_COGWHEEL -> face.getAxis() == state.getValue(
+                            com.simibubi.create.content.kinetics.simpleRelays.encased
+                                    .EncasedCogwheelBlock.AXIS)
+                            && !state.getValue(face.getAxisDirection()
+                                    == net.minecraft.core.Direction.AxisDirection.POSITIVE
+                                            ? com.simibubi.create.content.kinetics.simpleRelays
+                                                    .encased.EncasedCogwheelBlock.TOP_SHAFT
+                                            : com.simibubi.create.content.kinetics.simpleRelays
+                                                    .encased.EncasedCogwheelBlock.BOTTOM_SHAFT);
+                });
+            }
+            ResourceLocation key = BuiltInRegistries.BLOCK.getKey(variant.block());
+            CreateClient.MODEL_SWAPPER.getCustomBlockModels().register(key,
+                    model -> new CTModel(model, behaviour));
+        }
+    }
+
     public static void register(Block glassBlock) {
         ResourceLocation sourceId = DynamicCasings.sourceId(glassBlock);
         if (sourceId == null) {

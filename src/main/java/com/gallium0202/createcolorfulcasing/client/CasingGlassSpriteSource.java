@@ -37,6 +37,18 @@ public class CasingGlassSpriteSource implements SpriteSource {
             ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID, "textures/block/glass_connected.png");
     private static final ResourceLocation MASK_PLAIN =
             ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID, "textures/mask/casing.png");
+    private static final ResourceLocation ENCASED_SIDE_BASE =
+            ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID,
+                    "textures/block/glass_encased_cogwheel_side.png");
+    private static final ResourceLocation ENCASED_SIDE_BASE_CONNECTED =
+            ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID,
+                    "textures/block/glass_encased_cogwheel_side_connected.png");
+    private static final ResourceLocation ENCASED_SIDE_MASK =
+            ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID,
+                    "textures/mask/encased_cogwheel_side.png");
+    private static final ResourceLocation ENCASED_SIDE_MASK_CONNECTED =
+            ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID,
+                    "textures/mask/encased_cogwheel_side_connected.png");
     private static final ResourceLocation MASK_CONNECTED =
             ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID, "textures/mask/casing_connected.png");
 
@@ -49,6 +61,40 @@ public class CasingGlassSpriteSource implements SpriteSource {
             Block glassBlock = entry.getKey();
             Block source = entry.getValue();
             CasingFaces faces = CasingFaces.resolve(source);
+
+            // 套壳齿轮侧面：来源机壳自己的 encased_cogwheel_side 贴图
+            ResourceLocation sideTex = EncasedTextures.side(source, false);
+            ResourceLocation sideConnectedTex = EncasedTextures.side(source, true);
+            if (sideTex == null) {
+                sideTex = faces.groups.get("all");
+                if (sideTex == null && !faces.groups.isEmpty()) {
+                    sideTex = faces.groups.values().iterator().next();
+                }
+            }
+            if (sideConnectedTex == null) {
+                sideConnectedTex = sideTex;
+            }
+            NativeImage sideMask = read(manager, ENCASED_SIDE_MASK);
+            if (sideTex != null && sideMask != null) {
+                NativeImage side = compose(manager, ENCASED_SIDE_BASE, png(sideTex, ""), sideMask);
+                if (side != null) {
+                    addSprite(output, CasingSprites.encasedSide(source), side);
+                    added++;
+                }
+            } else {
+                closeQuietly(sideMask);
+            }
+            NativeImage sideMaskConnected = read(manager, ENCASED_SIDE_MASK_CONNECTED);
+            if (sideConnectedTex != null && sideMaskConnected != null) {
+                NativeImage sideConnected = compose(manager, ENCASED_SIDE_BASE_CONNECTED,
+                        png(sideTex, ""), sideMaskConnected);
+                if (sideConnected != null) {
+                    addSprite(output, CasingSprites.encasedSideConnected(source), sideConnected);
+                    added++;
+                }
+            } else {
+                closeQuietly(sideMaskConnected);
+            }
 
             for (String label : faces.labels()) {
                 ResourceLocation tex = faces.groups.get(label);
