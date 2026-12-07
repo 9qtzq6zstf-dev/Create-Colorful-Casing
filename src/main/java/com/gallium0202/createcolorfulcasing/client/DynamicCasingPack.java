@@ -100,21 +100,19 @@ public final class DynamicCasingPack {
                             + CreateColorfulCasing.MODID + ":block/" + name + "\"}}\n}\n");
             CasingFaces faces = CasingFaces.resolve(source);
             StringBuilder tex = new StringBuilder();
-            for (String key : faces.textures.keySet()) {
-                if ("particle".equals(key) || !faces.keyToLabel.containsKey(key)) {
-                    continue;
-                }
-                String label = faces.keyToLabel.get(key);
+            for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
                 if (tex.length() > 0) {
                     tex.append(",\n");
                 }
-                tex.append("    \"").append(key).append("\": \"")
+                String label = faces.group(dir);
+                tex.append("    \"").append(dir.getName()).append("\": \"")
                         .append(CasingSprites.plain(source, label)).append("\"");
             }
             put(map, "models/block/" + name + ".json",
-                    "{\n  \"parent\": \"" + faces.modelId + "\",\n"
+                    "{\n  \"parent\": \"minecraft:block/cube\",\n"
                             + "  \"render_type\": \"minecraft:translucent\",\n"
                             + "  \"textures\": {\n" + tex + "\n  }\n}\n");
+
             put(map, "models/item/" + name + ".json",
                     "{\n  \"parent\": \"" + CreateColorfulCasing.MODID + ":block/" + name + "\"\n}\n");
 

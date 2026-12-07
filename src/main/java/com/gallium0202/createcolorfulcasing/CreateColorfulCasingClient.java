@@ -11,6 +11,7 @@ import net.neoforged.fml.common.Mod;
 public class CreateColorfulCasingClient {
     public CreateColorfulCasingClient(IEventBus modEventBus) {
         modEventBus.addListener(ClientEvents::onClientSetup);
+        modEventBus.addListener(ClientEvents::onBakingCompleted);
         modEventBus.addListener(DynamicCasingPack::register);
         modEventBus.addListener(ClientEvents::registerSpriteSources);
         modEventBus.addListener(ClientEvents::onAtlasStitched);

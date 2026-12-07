@@ -78,7 +78,9 @@ public final class DynamicCasings {
         }
         for (ResourceLocation sourceId : scanCasingIds()) {
             String path = sourceId.getPath();
-            String name = path.substring(0, path.length() - "_casing".length()) + "_glass_casing";
+            String base = path.endsWith("_casing")
+                    ? path.substring(0, path.length() - "_casing".length()) : path;
+            String name = base + "_glass_casing";
             if (!USED_NAMES.add(name)) {
                 name = sourceId.getNamespace() + "_" + name;
                 USED_NAMES.add(name);
@@ -99,7 +101,7 @@ public final class DynamicCasings {
     // ---------------- 扫描 ----------------
 
     /** 机壳贴图是否完全不透明：按 blockstate -> model 链找主贴图。 */
-    private static boolean textureOpaque(ResourceLocation blockId) {
+    public static boolean textureOpaque(ResourceLocation blockId) {
         String texture = primaryTexture(blockId);
         ResourceLocation tex;
         if (texture == null) {
@@ -305,7 +307,22 @@ public final class DynamicCasings {
         if (lower.contains("glass") || lower.contains("crystal") || lower.contains("prismatic")) {
             return;
         }
+        // 判定信号 1：blockstate 文件名以 _casing 结尾（误伤最少）
+        if (!lower.endsWith("_casing")) {
+            return;
+        }
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, path);
+        String primary = primaryTexture(id);
+        if (primary == null) {
+            return;
+        }
+        ResourceLocation tex = primary.contains(":")
+                ? ResourceLocation.parse(primary)
+                : ResourceLocation.fromNamespaceAndPath(ns, primary);
+        if (findResource(tex.getNamespace(),
+                "assets/" + tex.getNamespace() + "/textures/" + tex.getPath() + ".png") == null) {
+            return;
+        }
         if (textureOpaque(id)) {
             ids.add(id);
         } else {
