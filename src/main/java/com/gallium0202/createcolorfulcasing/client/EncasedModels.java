@@ -24,6 +24,8 @@ public final class EncasedModels {
         textures.addProperty("opening", opening);
         textures.addProperty("1", opening);
         textures.addProperty("4", opening);
+        textures.addProperty("2", "minecraft:block/stripped_spruce_log_top");
+        textures.addProperty("3", "minecraft:block/stripped_spruce_log_top");
         if (side != null) {
             textures.addProperty("side", side);
         }
