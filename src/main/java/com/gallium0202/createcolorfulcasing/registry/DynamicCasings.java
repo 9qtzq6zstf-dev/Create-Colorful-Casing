@@ -95,6 +95,9 @@ public final class DynamicCasings {
             ITEMS.add(CreateColorfulCasing.ITEMS.register(name,
                     () -> new GlassCasingItem((GlassCasingBlock) glass, new Item.Properties())));
         }
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
+            com.gallium0202.createcolorfulcasing.client.CasingCT.registerAll();
+        }
         CreateColorfulCasing.LOGGER.info("[DynamicCasings] 共注册 {} 个玻璃机壳", SOURCE_IDS.size());
     }
 

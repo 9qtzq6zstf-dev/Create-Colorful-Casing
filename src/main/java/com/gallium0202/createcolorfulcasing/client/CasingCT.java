@@ -24,41 +24,51 @@ import net.neoforged.api.distmarker.OnlyIn;
 /** 逐面接入 Create 的 CTModel：每个贴图组有自己的 sprite shift。 */
 @OnlyIn(Dist.CLIENT)
 public final class CasingCT {
+    private static boolean registered;
+
     private CasingCT() {
     }
 
-    public static void registerAll() {
-        for (Block glassBlock : DynamicCasings.activeSources().keySet()) {
+    public static synchronized void registerAll() {
+        if (registered) {
+            return;
+        }
+        registered = true;
+        for (Block glassBlock : DynamicCasings.SOURCE_IDS.keySet()) {
             register(glassBlock);
         }
     }
 
     public static void register(Block glassBlock) {
-        Block source = DynamicCasings.source(glassBlock);
-        if (source == null) {
+        ResourceLocation sourceId = DynamicCasings.sourceId(glassBlock);
+        if (sourceId == null) {
             return;
         }
-        CasingFaces faces = CasingFaces.resolve(source);
-        Map<Direction, CTSpriteShiftEntry> byFace = new EnumMap<>(Direction.class);
-        Map<String, CTSpriteShiftEntry> byLabel = new HashMap<>();
-        for (Direction dir : Direction.values()) {
-            String label = faces.group(dir);
-            byFace.put(dir, byLabel.computeIfAbsent(label,
-                    l -> CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL,
-                            CasingSprites.plain(source, l),
-                            CasingSprites.connected(source, l))));
-        }
-
-        ConnectedTextureBehaviour behaviour = new ConnectedTextureBehaviour.Base() {
-            @Override
-            public CTSpriteShiftEntry getShift(BlockState state, Direction direction,
-                                               TextureAtlasSprite sprite) {
-                return byFace.get(direction);
-            }
-        };
-
         ResourceLocation key = BuiltInRegistries.BLOCK.getKey(glassBlock);
-        CreateClient.MODEL_SWAPPER.getCustomBlockModels().register(key,
-                model -> new CTModel(model, behaviour));
+        CreateClient.MODEL_SWAPPER.getCustomBlockModels().register(key, model -> {
+            // 延迟到烘焙阶段：此时源方块一定已注册
+            Block source = DynamicCasings.source(glassBlock);
+            if (source == null) {
+                return model;
+            }
+            CasingFaces faces = CasingFaces.resolve(source);
+            Map<Direction, CTSpriteShiftEntry> byFace = new EnumMap<>(Direction.class);
+            Map<String, CTSpriteShiftEntry> byLabel = new HashMap<>();
+            for (Direction dir : Direction.values()) {
+                String label = faces.group(dir);
+                byFace.put(dir, byLabel.computeIfAbsent(label,
+                        l -> CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL,
+                                CasingSprites.plain(source, l),
+                                CasingSprites.connected(source, l))));
+            }
+            ConnectedTextureBehaviour behaviour = new ConnectedTextureBehaviour.Base() {
+                @Override
+                public CTSpriteShiftEntry getShift(BlockState state, Direction direction,
+                                                   TextureAtlasSprite sprite) {
+                    return byFace.get(direction);
+                }
+            };
+            return new CTModel(model, behaviour);
+        });
     }
 }
