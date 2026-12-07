@@ -145,12 +145,19 @@ public final class EncasedTextures {
         return readJson(ns, "models/" + path + ".json");
     }
 
+    /** 跨所有 mod 文件查找资源，自动兼容把资源放进其他命名空间的附属模组。 */
     private static Path findResource(String namespace, String path) {
-        try {
-            var info = ModList.get().getModFileById(namespace);
-            return info == null ? null : info.getFile().findResource(path);
-        } catch (Exception e) {
-            return null;
+        String full = "assets/" + namespace + "/" + path;
+        for (var info : ModList.get().getModFiles()) {
+            try {
+                Path found = info.getFile().findResource(full);
+                if (found != null) {
+                    return found;
+                }
+            } catch (Exception ignored) {
+                // 继续找下一个
+            }
         }
+        return null;
     }
 }
