@@ -20,6 +20,18 @@ public class GlassCasingBlock extends TransparentBlock {
         return sourceId;
     }
 
+    @Override
+    public boolean skipRendering(net.minecraft.world.level.block.state.BlockState state,
+                                 net.minecraft.world.level.block.state.BlockState adjacent,
+                                 net.minecraft.core.Direction side) {
+        net.minecraft.world.level.block.Block block = adjacent.getBlock();
+        if (block instanceof com.simibubi.create.content.decoration.encasing.EncasedBlock encased
+                && encased.getCasing() == this) {
+            return EncasedFaces.isFullFace(adjacent, side.getOpposite());
+        }
+        return super.skipRendering(state, adjacent, side);
+    }
+
     public Block source() {
         return BuiltInRegistries.BLOCK.get(sourceId);
     }

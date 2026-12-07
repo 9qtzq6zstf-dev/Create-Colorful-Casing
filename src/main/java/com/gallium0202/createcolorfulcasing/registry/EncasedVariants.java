@@ -90,7 +90,11 @@ public final class EncasedVariants {
         @Override
         public boolean skipRendering(BlockState state, BlockState adjacent, Direction side) {
             Block block = adjacent.getBlock();
-            return block instanceof EncasedShaftBlock || block instanceof EncasedCogwheelBlock;
+            if (block instanceof EncasedShaftBlock || block instanceof EncasedCogwheelBlock) {
+                return EncasedFaces.isFullFace(state, side)
+                        && EncasedFaces.isFullFace(adjacent, side.getOpposite());
+            }
+            return block == getCasing() && EncasedFaces.isFullFace(state, side);
         }
     }
 
@@ -109,7 +113,11 @@ public final class EncasedVariants {
         @Override
         public boolean skipRendering(BlockState state, BlockState adjacent, Direction side) {
             Block block = adjacent.getBlock();
-            return block instanceof EncasedShaftBlock || block instanceof EncasedCogwheelBlock;
+            if (block instanceof EncasedShaftBlock || block instanceof EncasedCogwheelBlock) {
+                return EncasedFaces.isFullFace(state, side)
+                        && EncasedFaces.isFullFace(adjacent, side.getOpposite());
+            }
+            return block == getCasing() && EncasedFaces.isFullFace(state, side);
         }
     }
 
