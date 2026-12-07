@@ -116,7 +116,7 @@ public final class DynamicCasingPack {
                     .append(CasingSprites.plain(source, faces.particleLabel)).append("\"");
             put(map, "models/block/" + name + ".json",
                     "{\n  \"parent\": \"minecraft:block/cube\",\n"
-                            + "  \"render_type\": \"minecraft:translucent\",\n"
+                            + "  \"render_type\": \"minecraft:cutout_mipped\",\n"
                             + "  \"textures\": {\n" + tex + "\n  }\n}\n");
 
             put(map, "models/item/" + name + ".json",
