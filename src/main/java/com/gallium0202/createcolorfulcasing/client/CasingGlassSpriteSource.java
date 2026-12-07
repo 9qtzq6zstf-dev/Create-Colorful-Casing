@@ -42,6 +42,7 @@ public class CasingGlassSpriteSource implements SpriteSource {
 
     @Override
     public void run(ResourceManager manager, Output output) {
+        CreativeTabRenderer.loadBanners(manager);
         CornerConfig.reload();
         int added = 0;
         for (var entry : DynamicCasings.activeSources().entrySet()) {

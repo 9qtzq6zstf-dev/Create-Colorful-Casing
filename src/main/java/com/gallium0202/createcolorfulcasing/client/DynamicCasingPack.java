@@ -123,7 +123,39 @@ public final class DynamicCasingPack {
                     "{\n  \"parent\": \"" + CreateColorfulCasing.MODID + ":block/" + name + "\"\n}\n");
 
         }
+        putLang(map, "en_us");
+        putLang(map, "zh_cn");
         return map;
+    }
+
+    /** 合并静态语言文件，并为每个来源模组补 tab_label 翻译键。 */
+    private static void putLang(Map<ResourceLocation, byte[]> map, String lang) {
+        com.google.gson.JsonObject obj = new com.google.gson.JsonObject();
+        try (var in = DynamicCasingPack.class.getResourceAsStream(
+                "/assets/create_colorful_casing/lang/" + lang + ".json")) {
+            if (in != null) {
+                obj = com.google.gson.JsonParser.parseString(
+                        new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+            }
+        } catch (Exception ignored) {
+            // 静态语言缺失时用空对象
+        }
+        for (Block glass : DynamicCasings.SOURCE_IDS.keySet()) {
+            ResourceLocation sourceId = DynamicCasings.sourceId(glass);
+            if (sourceId == null) {
+                continue;
+            }
+            String namespace = sourceId.getNamespace();
+            obj.addProperty("item.create_colorful_casing.tab_label." + namespace,
+                    displayName(namespace));
+        }
+        put(map, "lang/" + lang + ".json", obj.toString());
+    }
+
+    private static String displayName(String namespace) {
+        return net.neoforged.fml.ModList.get().getModContainerById(namespace)
+                .map(container -> container.getModInfo().getDisplayName())
+                .orElse(namespace);
     }
 
     private static Map<ResourceLocation, byte[]> buildData() {

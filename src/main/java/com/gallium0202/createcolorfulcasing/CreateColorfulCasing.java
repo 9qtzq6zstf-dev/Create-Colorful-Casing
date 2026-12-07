@@ -19,6 +19,11 @@ public class CreateColorfulCasing {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
 
+    public static final net.neoforged.neoforge.registries.DeferredItem<
+            com.gallium0202.createcolorfulcasing.registry.TabMarkerItem> TAB_MARKER =
+            ITEMS.register("tab_marker",
+                    com.gallium0202.createcolorfulcasing.registry.TabMarkerItem::new);
+
     public CreateColorfulCasing(IEventBus modEventBus) {
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);

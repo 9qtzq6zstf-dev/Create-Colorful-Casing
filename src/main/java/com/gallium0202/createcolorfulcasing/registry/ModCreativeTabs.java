@@ -25,9 +25,8 @@ public final class ModCreativeTabs {
                             ? new ItemStack(Blocks.GLASS)
                             : new ItemStack(DynamicCasings.ITEMS.get(0).get()))
                     .displayItems((params, output) -> {
-                        for (Block glass : DynamicCasings.activeSources().keySet()) {
-                            output.accept(new ItemStack(glass));
-                        }
+                        com.gallium0202.createcolorfulcasing.client.CreativeTabLayout
+                                .fill(output::accept);
                     })
                     .build());
 }

@@ -52,6 +52,11 @@ public final class CornerConfig {
             Map.of("all", new int[]{4, 4, 4, 4})
     );
 
+    /** 按来源模组命名空间的默认例外：该 mod 的所有机壳。 */
+    private static final Map<String, Map<String, int[]>> BY_NAMESPACE = Map.of(
+            "createpatina", Map.of("all", new int[]{4, 4, 4, 4})
+    );
+
     private static final Pattern SECTION = Pattern.compile("^\\[\\s*\"?(.+?)\"?\\s*\\]$");
     private static final Pattern ENTRY = Pattern.compile("^([A-Za-z0-9_]+)\\s*=\\s*\\[([^\\]]*)\\]$");
 
@@ -85,14 +90,22 @@ public final class CornerConfig {
         if (perFace != null && perFace.containsKey(label)) {
             return perFace.get(label);
         }
-        return builtin(id, label);
+        ResourceLocation sourceId = DynamicCasings.sourceId(glass);
+        String sourceKey = sourceId == null ? id : sourceId.toString();
+        return builtin(id, sourceKey, label);
     }
 
     /** 生成配置时用的初始值。 */
-    private static int[] builtin(String id, String label) {
-        Map<String, int[]> perFace = BUILTIN.get(id);
+    private static int[] builtin(String glassKey, String sourceKey, String label) {
+        Map<String, int[]> perFace = BUILTIN.get(glassKey);
         if (perFace != null) {
             return perFace.getOrDefault(label, perFace.getOrDefault("all", defaultSizes));
+        }
+        int colon = sourceKey.indexOf(':');
+        String namespace = colon > 0 ? sourceKey.substring(0, colon) : sourceKey;
+        Map<String, int[]> byNamespace = BY_NAMESPACE.get(namespace);
+        if (byNamespace != null) {
+            return byNamespace.getOrDefault(label, byNamespace.getOrDefault("all", defaultSizes));
         }
         return defaultSizes;
     }
@@ -120,11 +133,15 @@ public final class CornerConfig {
         }
         String id = BuiltInRegistries.BLOCK.getKey(glass).toString();
         CasingFaces faces = CasingFaces.resolve(source);
-        boolean special = BUILTIN.containsKey(id);
+        ResourceLocation sourceId = DynamicCasings.sourceId(glass);
+        String sourceKey = sourceId == null ? id : sourceId.toString();
+        int colon = sourceKey.indexOf(':');
+        String namespace = colon > 0 ? sourceKey.substring(0, colon) : sourceKey;
+        boolean special = BUILTIN.containsKey(id) || BY_NAMESPACE.containsKey(namespace);
         out.append("\n# ").append(special ? "内置默认 4" : "默认 3").append("\n");
         out.append("[\"").append(id).append("\"]\n");
         for (String label : faces.labels()) {
-            int[] sizes = builtin(id, label);
+            int[] sizes = builtin(id, sourceKey, label);
             out.append(label).append(" = [").append(sizes[0]).append(", ")
                     .append(sizes[1]).append(", ").append(sizes[2]).append(", ")
                     .append(sizes[3]).append("]\n");
