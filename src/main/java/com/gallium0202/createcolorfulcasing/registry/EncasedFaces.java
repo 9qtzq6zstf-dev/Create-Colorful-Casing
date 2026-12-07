@@ -20,8 +20,9 @@ public final class EncasedFaces {
             return face.getAxis() != state.getValue(RotatedPillarKineticBlock.AXIS);
         }
         if (block instanceof EncasedCogwheelBlock) {
+            // 齿轮/大齿轮：侧面默认不剔除；只有没开传动轴的端面可剔除
             if (face.getAxis() != state.getValue(EncasedCogwheelBlock.AXIS)) {
-                return true;
+                return false;
             }
             boolean top = state.getValue(EncasedCogwheelBlock.TOP_SHAFT);
             boolean bottom = state.getValue(EncasedCogwheelBlock.BOTTOM_SHAFT);
