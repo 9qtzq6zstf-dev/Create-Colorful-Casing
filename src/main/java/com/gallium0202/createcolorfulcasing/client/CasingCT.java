@@ -126,7 +126,10 @@ public final class CasingCT {
                                 CasingSprites.plain(source, l),
                                 CasingSprites.connected(source, l))));
             }
-            ConnectedTextureBehaviour behaviour = new ConnectedTextureBehaviour.Base() {
+            // 复用 Create 的 EncasedCTBehaviour：连接判断走 CasingConnectivity，
+            // 而不是 Base 默认的“只连相同方块”
+            ConnectedTextureBehaviour behaviour = new com.simibubi.create.content.decoration.encasing
+                    .EncasedCTBehaviour(byFace.get(Direction.UP)) {
                 @Override
                 public CTSpriteShiftEntry getShift(BlockState state, Direction direction,
                                                    TextureAtlasSprite sprite) {
