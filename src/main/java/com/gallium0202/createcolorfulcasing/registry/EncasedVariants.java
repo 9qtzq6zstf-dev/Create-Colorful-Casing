@@ -90,9 +90,10 @@ public final class EncasedVariants {
         @Override
         public boolean skipRendering(BlockState state, BlockState adjacent, Direction side) {
             Block block = adjacent.getBlock();
-            // 包壳之间：沿用 CreatePrism 的宽剔除
+            // 包壳之间：只剔除沿自身轴向的接触面；侧面保留
             if (block instanceof EncasedShaftBlock || block instanceof EncasedCogwheelBlock) {
-                return true;
+                return side.getAxis() == state.getValue(
+                        com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock.AXIS);
             }
             // 包壳与机壳：仅同种玻璃机壳 + 完整面
             return block == getCasing() && EncasedFaces.isFullFace(state, side);
@@ -114,9 +115,10 @@ public final class EncasedVariants {
         @Override
         public boolean skipRendering(BlockState state, BlockState adjacent, Direction side) {
             Block block = adjacent.getBlock();
-            // 包壳之间：沿用 CreatePrism 的宽剔除
+            // 包壳之间：只剔除沿自身轴向的接触面；侧面保留
             if (block instanceof EncasedShaftBlock || block instanceof EncasedCogwheelBlock) {
-                return true;
+                return side.getAxis() == state.getValue(
+                        com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock.AXIS);
             }
             // 包壳与机壳：仅同种玻璃机壳 + 完整面
             return block == getCasing() && EncasedFaces.isFullFace(state, side);
