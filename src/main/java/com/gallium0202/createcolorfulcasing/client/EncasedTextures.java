@@ -26,12 +26,15 @@ public final class EncasedTextures {
 
     public static ResourceLocation gearbox(Block source) {
         Block encased = findEncased(source);
+
         if (encased != null) {
             String texture = textureFromBlock(encased, "4");
             if (texture == null) {
                 texture = textureFromBlock(encased, "opening");
             }
+
             if (texture != null) {
+
                 return texture.contains(":")
                         ? ResourceLocation.parse(texture)
                         : ResourceLocation.fromNamespaceAndPath(
@@ -84,11 +87,13 @@ public final class EncasedTextures {
         String path = id.getPath();
         var json = readJson(ns, "blockstates/" + path + ".json");
         String model = modelId(json);
+
         if (model == null) {
             return null;
         }
         for (int depth = 0; depth < 10 && model != null; depth++) {
             var modelJson = readJson(model);
+
             if (modelJson == null) {
                 return null;
             }
@@ -126,17 +131,43 @@ public final class EncasedTextures {
     }
 
     private static com.google.gson.JsonObject readJson(String namespace, String path) {
-        Path file = findResource(namespace, "assets/" + namespace + "/" + path);
-        if (file == null) {
+        byte[] bytes = readBytes(namespace, path);
+        if (bytes == null) {
             return null;
         }
-        try (var in = Files.newInputStream(file)) {
-            return com.google.gson.JsonParser
-                    .parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
+        try {
+            return com.google.gson.JsonParser.parseString(
+                    new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (Exception e) {
             return null;
         }
+    }
+
+    private static byte[] readBytes(String namespace, String path) {
+        String full = "assets/" + namespace + "/" + path;
+        for (var info : ModList.get().getModFiles()) {
+            try {
+                Path root = info.getFile().getFilePath();
+                if (java.nio.file.Files.isDirectory(root)) {
+                    Path file = root.resolve(full);
+                    if (java.nio.file.Files.isRegularFile(file)) {
+                        return java.nio.file.Files.readAllBytes(file);
+                    }
+                } else {
+                    try (var zip = new java.util.zip.ZipFile(root.toFile())) {
+                        var entry = zip.getEntry(full);
+                        if (entry != null) {
+                            try (var in = zip.getInputStream(entry)) {
+                                return in.readAllBytes();
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+                // 继续下一个 mod
+            }
+        }
+        return null;
     }
 
     private static com.google.gson.JsonObject readJson(String modelId) {
@@ -145,19 +176,4 @@ public final class EncasedTextures {
         return readJson(ns, "models/" + path + ".json");
     }
 
-    /** 跨所有 mod 文件查找资源，自动兼容把资源放进其他命名空间的附属模组。 */
-    private static Path findResource(String namespace, String path) {
-        String full = "assets/" + namespace + "/" + path;
-        for (var info : ModList.get().getModFiles()) {
-            try {
-                Path found = info.getFile().findResource(full);
-                if (found != null) {
-                    return found;
-                }
-            } catch (Exception ignored) {
-                // 继续找下一个
-            }
-        }
-        return null;
-    }
 }
