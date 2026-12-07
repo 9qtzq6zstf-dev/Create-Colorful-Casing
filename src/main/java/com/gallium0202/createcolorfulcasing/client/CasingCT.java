@@ -39,6 +39,25 @@ public final class CasingCT {
         }
     }
 
+    /** 把玻璃机壳本身登记为 casing，才能和套壳方块互相连接。 */
+    public static void makeGlassCasingsConnect() {
+        var connectivity = CreateClient.CASING_CONNECTIVITY;
+        if (connectivity == null) {
+            return;
+        }
+        for (Block glassBlock : DynamicCasings.SOURCE_IDS.keySet()) {
+            Block source = DynamicCasings.source(glassBlock);
+            if (source == null) {
+                continue;
+            }
+            CasingFaces faces = CasingFaces.resolve(source);
+            String label = faces.group(Direction.UP);
+            CTSpriteShiftEntry shift = CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL,
+                    CasingSprites.plain(source, label), CasingSprites.connected(source, label));
+            connectivity.makeCasing(glassBlock, shift);
+        }
+    }
+
     /** 给套壳变体挂 Create 原版 CT 行为（casing + 侧面）。 */
     public static void registerEncasedAll() {
         for (var variant : com.gallium0202.createcolorfulcasing.registry.EncasedVariants.all()) {
