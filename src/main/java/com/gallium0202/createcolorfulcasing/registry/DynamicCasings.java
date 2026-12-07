@@ -102,6 +102,14 @@ public final class DynamicCasings {
 
     /** 机壳贴图是否完全不透明：按 blockstate -> model 链找主贴图。 */
     public static boolean textureOpaque(ResourceLocation blockId) {
+        try {
+            return textureOpaqueUnsafe(blockId);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private static boolean textureOpaqueUnsafe(ResourceLocation blockId) {
         String texture = primaryTexture(blockId);
         ResourceLocation tex;
         if (texture == null) {
@@ -175,26 +183,50 @@ public final class DynamicCasings {
         if (json == null) {
             return null;
         }
-        if (json.has("variants")) {
-            for (var e : json.getAsJsonObject("variants").entrySet()) {
-                var v = e.getValue();
-                if (v.isJsonArray() && v.getAsJsonArray().size() > 0) {
-                    v = v.getAsJsonArray().get(0);
-                }
-                if (v.isJsonObject() && v.getAsJsonObject().has("model")) {
-                    return v.getAsJsonObject().get("model").getAsString();
-                }
-            }
-        }
-        if (json.has("multipart")) {
-            for (var part : json.getAsJsonArray("multipart")) {
-                if (part.isJsonObject() && part.getAsJsonObject().has("apply")) {
-                    var apply = part.getAsJsonObject().getAsJsonObject("apply");
-                    if (apply.has("model")) {
-                        return apply.get("model").getAsString();
+        try {
+            if (json.has("variants") && json.get("variants").isJsonObject()) {
+                for (var e : json.getAsJsonObject("variants").entrySet()) {
+                    String model = modelFromVariant(e.getValue());
+                    if (model != null) {
+                        return model;
                     }
                 }
             }
+            if (json.has("multipart") && json.get("multipart").isJsonArray()) {
+                for (var part : json.getAsJsonArray("multipart")) {
+                    if (!part.isJsonObject()) {
+                        continue;
+                    }
+                    var obj = part.getAsJsonObject();
+                    if (obj.has("apply")) {
+                        String model = modelFromVariant(obj.get("apply"));
+                        if (model != null) {
+                            return model;
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            return null;
+        }
+        return null;
+    }
+
+    private static String modelFromVariant(com.google.gson.JsonElement value) {
+        if (value == null) {
+            return null;
+        }
+        if (value.isJsonArray()) {
+            for (var element : value.getAsJsonArray()) {
+                String model = modelFromVariant(element);
+                if (model != null) {
+                    return model;
+                }
+            }
+            return null;
+        }
+        if (value.isJsonObject() && value.getAsJsonObject().has("model")) {
+            return value.getAsJsonObject().get("model").getAsString();
         }
         return null;
     }
