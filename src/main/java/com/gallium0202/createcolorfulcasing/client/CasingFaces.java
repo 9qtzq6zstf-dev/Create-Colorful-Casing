@@ -44,6 +44,8 @@ public final class CasingFaces {
     public final Map<String, String> keyToLabel = new LinkedHashMap<>();
     public final Map<String, ResourceLocation> groups = new LinkedHashMap<>();
     public final Map<Direction, String> faceGroup = new EnumMap<>(Direction.class);
+    /** 父模型指定的 particle 贴图所属组 */
+    public String particleLabel = "all";
 
     private CasingFaces(String modelId) {
         this.modelId = modelId;
@@ -126,10 +128,24 @@ public final class CasingFaces {
                 faces.faceGroup.put(dir, "all");
             }
         }
-        // particle 归到 all 组
-        if (faces.textures.containsKey("particle")) {
-            String label = faces.faceGroup.getOrDefault(Direction.UP, faces.groups.keySet().iterator().next());
-            faces.keyToLabel.put("particle", label);
+        // particle：优先用父模型钦定的贴图；没有就退回到朝上的面
+        ResourceLocation particleTex = faces.textures.get("particle");
+        if (particleTex == null) {
+            faces.particleLabel = faces.faceGroup.getOrDefault(Direction.UP, "all");
+        } else {
+            String found = null;
+            for (var entry : faces.groups.entrySet()) {
+                if (entry.getValue().equals(particleTex)) {
+                    found = entry.getKey();
+                    break;
+                }
+            }
+            if (found == null) {
+                found = "particle";
+                faces.groups.put(found, particleTex);
+            }
+            faces.keyToLabel.put("particle", found);
+            faces.particleLabel = found;
         }
         return faces;
     }

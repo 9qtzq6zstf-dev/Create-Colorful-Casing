@@ -108,6 +108,8 @@ public final class DynamicCasingPack {
                 tex.append("    \"").append(dir.getName()).append("\": \"")
                         .append(CasingSprites.plain(source, label)).append("\"");
             }
+            tex.append(",\n    \"particle\": \"")
+                    .append(CasingSprites.plain(source, faces.particleLabel)).append("\"");
             put(map, "models/block/" + name + ".json",
                     "{\n  \"parent\": \"minecraft:block/cube\",\n"
                             + "  \"render_type\": \"minecraft:translucent\",\n"
