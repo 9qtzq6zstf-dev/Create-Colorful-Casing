@@ -45,6 +45,10 @@ public final class CornerConfig {
             "create_colorful_casing:copper_glass_casing",
             Map.of("all", new int[]{4, 4, 4, 4}),
             "create_colorful_casing:refined_radiance_glass_casing",
+            Map.of("all", new int[]{4, 4, 4, 4}),
+            "create_colorful_casing:biotech_glass_casing",
+            Map.of("all", new int[]{4, 4, 4, 4}),
+            "create_colorful_casing:void_glass_casing",
             Map.of("all", new int[]{4, 4, 4, 4})
     );
 
