@@ -45,19 +45,23 @@ public final class DynamicCasings {
     private DynamicCasings() {
     }
 
-    /** 源机壳方块（运行时解析，此时它一定已注册）。 */
+    /** 源机壳方块；不存在时返回 null（注册表 get 对缺失 id 会返回 AIR）。 */
     public static Block source(Block glassBlock) {
         ResourceLocation id = SOURCE_IDS.get(glassBlock);
-        return id == null ? null : BuiltInRegistries.BLOCK.get(id);
+        if (id == null) {
+            return null;
+        }
+        return BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
     }
 
     public static ResourceLocation sourceId(Block glassBlock) {
         return SOURCE_IDS.get(glassBlock);
     }
 
-    /** 机壳是否已注册（透明机壳在扫描阶段就已排除）。 */
+    /** 源方块存在且未被显式隐藏。 */
     public static boolean isActive(Block glassBlock) {
-        return source(glassBlock) != null;
+        Block source = source(glassBlock);
+        return source != null && !HiddenCasings.isHidden(SOURCE_IDS.get(glassBlock));
     }
 
     /** 当前可用的机壳：已注册且不透明。 */
@@ -65,7 +69,7 @@ public final class DynamicCasings {
         Map<Block, Block> map = new java.util.LinkedHashMap<>();
         for (Map.Entry<Block, ResourceLocation> e : SOURCE_IDS.entrySet()) {
             Block source = source(e.getKey());
-            if (source != null) {
+            if (source != null && !HiddenCasings.isHidden(e.getValue())) {
                 map.put(e.getKey(), source);
             }
         }
@@ -95,6 +99,7 @@ public final class DynamicCasings {
             ITEMS.add(CreateColorfulCasing.ITEMS.register(name,
                     () -> new GlassCasingItem((GlassCasingBlock) glass, new Item.Properties())));
         }
+        HiddenCasings.load();
         if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
             com.gallium0202.createcolorfulcasing.client.CasingCT.registerAll();
         }

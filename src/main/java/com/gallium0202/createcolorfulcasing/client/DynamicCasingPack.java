@@ -91,6 +91,10 @@ public final class DynamicCasingPack {
             if (!DynamicCasings.isActive(glass)) {
                 put(map, "blockstates/" + name + ".json",
                         "{\n  \"variants\": {\"\": {\"model\": \"minecraft:block/air\"}}\n}\n");
+                put(map, "models/item/" + name + ".json",
+                        "{\n  \"parent\": \"minecraft:block/air\"\n}\n");
+                CreateColorfulCasing.LOGGER.warn("[DynamicCasings] 跳过机壳 {}（源方块不存在或已隐藏）",
+                        DynamicCasings.sourceId(glass));
                 continue;
             }
             Block source = DynamicCasings.source(glass);
