@@ -75,10 +75,10 @@ public final class EncasedModels {
         }
         JsonObject faces = copy.getAsJsonObject("faces");
         if (faces != null) {
-            if (top && (Math.abs(maxY - 15) < 0.01 || Math.abs(maxY - 16) < 0.01)) {
+            if (top && Math.abs(maxY - 15) < 0.01) {
                 faces.remove("up");
             }
-            if (bottom && (Math.abs(minY - 1) < 0.01 || Math.abs(minY) < 0.01)) {
+            if (bottom && Math.abs(minY - 1) < 0.01) {
                 faces.remove("down");
             }
         }

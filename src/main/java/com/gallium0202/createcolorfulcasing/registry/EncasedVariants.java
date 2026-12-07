@@ -137,8 +137,9 @@ public final class EncasedVariants {
         }
 
         private static boolean isShaftAt(net.minecraft.world.level.Level level, BlockPos pos) {
-            // 只有包壳传动杆会完整覆盖端面；普通轴不覆盖，不能删面
-            return level.getBlockState(pos).getBlock() instanceof EncasedShaftBlock;
+            Block block = level.getBlockState(pos).getBlock();
+            return block instanceof EncasedShaftBlock
+                    || block instanceof com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
         }
 
         @Override
