@@ -150,43 +150,17 @@ public final class DynamicCasingPack {
             String ns = CreateColorfulCasing.MODID;
             switch (variant.kind()) {
                 case SHAFT -> {
-                    StringBuilder shaftStates = new StringBuilder("{\n  \"variants\": {\n");
-                    String[] axes = {"x", "y", "z"};
-                    boolean first = true;
-                    for (String axis : axes) {
-                        for (int top = 0; top < 2; top++) {
-                            for (int bottom = 0; bottom < 2; bottom++) {
-                                if (!first) {
-                                    shaftStates.append(",\n");
-                                }
-                                first = false;
-                                String suffix = top == 0
-                                        ? (bottom == 0 ? "" : "_b")
-                                        : (bottom == 0 ? "_t" : "_tb");
-                                shaftStates.append("    \"axis=").append(axis)
-                                        .append(",top=").append(top != 0)
-                                        .append(",bottom=").append(bottom != 0)
-                                        .append("\": {\"model\": \"").append(ns).append(":block/")
-                                        .append(name).append(suffix).append("\", \"uvlock\": true");
-                                if (axis.equals("x")) {
-                                    shaftStates.append(", \"x\": 90, \"y\": 90");
-                                } else if (axis.equals("z")) {
-                                    shaftStates.append(", \"x\": 90, \"y\": 180");
-                                }
-                                shaftStates.append("}");
-                            }
-                        }
-                    }
-                    shaftStates.append("\n  }\n}\n");
-                    put(map, "blockstates/" + name + ".json", shaftStates.toString());
+                    put(map, "blockstates/" + name + ".json",
+                            "{\n  \"variants\": {\n"
+                                    + "    \"axis=x\": {\"model\": \"" + ns + ":block/" + name
+                                    + "\", \"x\": 90, \"y\": 90, \"uvlock\": true},\n"
+                                    + "    \"axis=y\": {\"model\": \"" + ns + ":block/" + name
+                                    + "\", \"uvlock\": true},\n"
+                                    + "    \"axis=z\": {\"model\": \"" + ns + ":block/" + name
+                                    + "\", \"x\": 90, \"y\": 180, \"uvlock\": true}\n  }\n}\n");
                     put(map, "models/block/" + name + ".json",
-                            EncasedModels.buildShaft(casing, opening, false, false));
-                    put(map, "models/block/" + name + "_t.json",
-                            EncasedModels.buildShaft(casing, opening, true, false));
-                    put(map, "models/block/" + name + "_b.json",
-                            EncasedModels.buildShaft(casing, opening, false, true));
-                    put(map, "models/block/" + name + "_tb.json",
-                            EncasedModels.buildShaft(casing, opening, true, true));
+                            EncasedModels.build("create_colorful_casing:block/encased_shaft/block",
+                                    casing, opening, null));
                 }
                 case COGWHEEL, LARGE_COGWHEEL -> {
                     String base = variant.kind()

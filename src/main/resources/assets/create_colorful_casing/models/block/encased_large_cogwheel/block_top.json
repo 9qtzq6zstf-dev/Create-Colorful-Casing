@@ -2,7 +2,6 @@
 	"format_version": "26.3",
 	"credit": "Made with Blockbench",
 	"textures": {
-		"3": "block/stripped_spruce_log_top",
 		"4": "create:block/gearbox",
 		"particle": "create:block/andesite_casing",
 		"casing": "create:block/andesite_casing",
@@ -17,7 +16,6 @@
 				"east": {"uv": [8, 13, 16, 16], "texture": "#side", "cullface": "east"},
 				"south": {"uv": [8, 13, 16, 16], "texture": "#side", "cullface": "south"},
 				"west": {"uv": [8, 13, 16, 16], "texture": "#side", "cullface": "west"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#3"},
 				"down": {"uv": [0, 0, 16, 16], "texture": "#casing", "cullface": "down"}
 			}
 		},
@@ -29,8 +27,7 @@
 				"east": {"uv": [8, 8.5, 16, 11], "texture": "#side", "cullface": "east"},
 				"south": {"uv": [8, 8.5, 16, 11], "texture": "#side", "cullface": "south"},
 				"west": {"uv": [8, 8.5, 16, 11], "texture": "#side", "cullface": "west"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#4", "cullface": "up"},
-				"down": {"uv": [0, 0, 16, 16], "texture": "#3"}
+				"up": {"uv": [0, 0, 16, 16], "texture": "#4", "cullface": "up"}
 			}
 		},
 		{
