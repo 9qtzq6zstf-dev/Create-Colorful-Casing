@@ -84,6 +84,13 @@ public final class CreativeTabRenderer {
         }
     }
 
+    /** 占位物品和横幅行的物品一律不显示 tooltip。 */
+    public static void onTooltip(net.neoforged.neoforge.client.event.RenderTooltipEvent.Pre event) {
+        if (CreativeTabLayout.isMarker(event.getItemStack())) {
+            event.setCanceled(true);
+        }
+    }
+
     public static void onClick(ScreenEvent.MouseButtonPressed.Pre event) {
         if (!(event.getScreen() instanceof CreativeModeInventoryScreen screen)) {
             return;
