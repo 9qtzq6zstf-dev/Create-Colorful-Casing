@@ -61,5 +61,3 @@ The output jar is `build/libs/create_colorful_casing-<version>.jar`.
 ## 📄 License
 
 This project is licensed under the **MIT License**, see [LICENSE](LICENSE).
-
-The encased models (`encased_shaft` / `encased_cogwheel` / `encased_large_cogwheel`) are derived from Create's models, which are also released under the MIT License.
