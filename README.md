@@ -61,5 +61,3 @@
 ## 📄 许可
 
 本项目使用 **MIT License**，详见 [LICENSE](LICENSE)。
-
-套壳模型（`encased_shaft` / `encased_cogwheel` / `encased_large_cogwheel`）衍生自 Create 的模型，Create 同样以 MIT 许可发布。
