@@ -46,6 +46,6 @@
 
 ## 许可
 
-All Rights Reserved，详见 `LICENSE`。
+MIT License，详见 `LICENSE`。
 
-套壳模型基于 Create 的 `encased_*` 模型修改，Create 以 MIT 许可发布；相关衍生模型部分遵循 MIT，详见 `LICENSE` 的说明。
+套壳模型基于 Create 的 `encased_*` 模型修改，Create 同样以 MIT 许可发布。
