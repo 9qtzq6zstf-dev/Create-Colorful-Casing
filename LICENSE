@@ -7,6 +7,12 @@ This mod, including its source code, assets and data files, may not be
 copied, modified, redistributed, or used in derivative works without
 explicit written permission from the copyright holder.
 
+Exception: the encased shaft / cogwheel / large cogwheel models under
+src/main/resources/assets/create_colorful_casing/models/block/encased_*
+are derived from Create's models, which are licensed under the MIT
+License (https://github.com/Creators-of-Create/Create). Those derivative
+model files remain available under the MIT License.
+
 The NeoForge MDK template files this project was generated from are
 licensed separately under the MIT License; see the original template at
 https://github.com/NeoForged/MDK.

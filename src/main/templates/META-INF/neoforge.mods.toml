@@ -36,7 +36,7 @@ displayName="${mod_name}" #mandatory
 displayURL="https://github.com/9qtzq6zstf-dev/Create-Colorful-Casing" #optional
 
 # A file name (in the root of the mod JAR) containing a logo for display
-logoFile="logo.png" #optional
+#logoFile="logo.png" #optional
 
 # A text field displayed in the mod UI
 #credits="" #optional
@@ -46,7 +46,9 @@ authors="gallium0202"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Various glass casings and their variants
+Automatically generates glass variants for every installed casing,
+with connected textures, per-face corner sampling, and Create encased
+shaft / cogwheel variants.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
