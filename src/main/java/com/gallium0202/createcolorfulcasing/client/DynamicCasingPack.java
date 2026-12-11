@@ -151,10 +151,7 @@ public final class DynamicCasingPack {
                     "{\n  \"parent\": \"create:block/encased_fluid_pipe/block_flat\",\n"
                             + "  \"render_type\": \"minecraft:cutout\",\n"
                             + "  \"textures\": {\"0\": \"" + flat + "\", \"particle\": \"" + flat + "\"}\n}\n");
-            put(map, "models/block/" + normal + "_open.json",
-                    "{\n  \"parent\": \"create:block/encased_fluid_pipe/block_open\",\n"
-                            + "  \"render_type\": \"minecraft:cutout\",\n"
-                            + "  \"textures\": {\"0\": \"" + opening + "\", \"particle\": \"" + opening + "\"}\n}\n");
+            put(map, "models/block/" + normal + "_open.json", openRingModel(opening));
 
             put(map, "blockstates/" + normal + ".json", pipeBlockstate(ns, normal));
             put(map, "blockstates/" + window + ".json", windowBlockstate(ns, normal));
@@ -166,6 +163,24 @@ public final class DynamicCasingPack {
         }
     }
 
+    /** 开口面板保留外圈，中间挖 8x8 孔，避免挡住完整管道端头。 */
+    private static String openRingModel(String texture) {
+        return "{\n  \"render_type\": \"minecraft:cutout\",\n"
+                + "  \"textures\": {\"0\": \"" + texture + "\", \"particle\": \"" + texture + "\"},\n"
+                + "  \"elements\": [\n"
+                + ringElement(0, 0, 4, 16, 0, 0, 4, 16) + ",\n"
+                + ringElement(12, 0, 16, 16, 12, 0, 16, 16) + ",\n"
+                + ringElement(4, 0, 12, 4, 4, 0, 12, 4) + ",\n"
+                + ringElement(4, 12, 12, 16, 4, 12, 12, 16) + "\n  ]\n}\n";
+    }
+
+    private static String ringElement(int x1, int y1, int x2, int y2,
+                                      int u1, int v1, int u2, int v2) {
+        return "    {\"from\": [" + x1 + ", " + y1 + ", 15], \"to\": [" + x2 + ", " + y2
+                + ", 16], \"faces\": {\"south\": {\"uv\": [" + u1 + ", " + v1 + ", "
+                + u2 + ", " + v2 + "], \"texture\": \"#0\"}}}";
+    }
+
     private static String pipeBlockstate(String ns, String name) {
         String[][] panels = {
                 {"down", "x", "-90"}, {"up", "x", "90"}, {"north", "y", "180"},
@@ -173,16 +188,19 @@ public final class DynamicCasingPack {
         StringBuilder sb = new StringBuilder("{\n  \"multipart\": [\n");
         boolean first = true;
         for (String[] panel : panels) {
-            if (!first) {
-                sb.append(",\n");
+            for (String state : new String[]{"false", "true"}) {
+                if (!first) {
+                    sb.append(",\n");
+                }
+                first = false;
+                sb.append("    {\"apply\": {\"model\": \"").append(ns).append(":block/")
+                        .append(name).append(state.equals("false") ? "_flat" : "_open").append("\"");
+                if (!panel[2].equals("0")) {
+                    sb.append(", \"").append(panel[1]).append("\": ").append(panel[2]);
+                }
+                sb.append("}, \"when\": {\"").append(panel[0]).append("\": \"")
+                        .append(state).append("\"}}");
             }
-            first = false;
-            sb.append("    {\"apply\": {\"model\": \"").append(ns).append(":block/")
-                    .append(name).append("_flat\"");
-            if (!panel[2].equals("0")) {
-                sb.append(", \"").append(panel[1]).append("\": ").append(panel[2]);
-            }
-            sb.append("}, \"when\": {\"").append(panel[0]).append("\": \"false\"}}");
         }
         com.google.gson.JsonObject sourceState = DynamicCasings.readJson("create",
                 "blockstates/fluid_pipe.json");
