@@ -1,0 +1,178 @@
+package com.gallium0202.createcolorfulcasing.registry;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.gallium0202.createcolorfulcasing.CreateColorfulCasing;
+import com.simibubi.create.AllBlockEntityTypes;
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.decoration.encasing.EncasableBlock;
+import com.simibubi.create.content.decoration.encasing.EncasedBlock;
+import com.simibubi.create.content.decoration.encasing.EncasingRegistry;
+import com.simibubi.create.content.fluids.FluidTransportBehaviour;
+import com.simibubi.create.content.fluids.pipes.EncasedPipeBlock;
+import com.simibubi.create.content.fluids.pipes.FluidPipeBlock;
+import com.simibubi.create.content.fluids.pipes.FluidPipeBlockEntity;
+import com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock;
+import com.simibubi.create.content.fluids.pipes.StraightPipeBlockEntity;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
+
+/** 为每个玻璃机壳注册普通包壳管道与开窗包壳直管。 */
+public final class GlassPipes {
+    public record Variant(Block glass, Block normal, Block window, String name) {
+    }
+
+    private static final List<Variant> VARIANTS = new ArrayList<>();
+    private static final Map<Block, Variant> BY_GLASS = new IdentityHashMap<>();
+
+    private GlassPipes() {
+    }
+
+    public static void register(RegisterEvent event, Block glass, String glassName) {
+        if (!event.getRegistryKey().equals(Registries.BLOCK)) {
+            return;
+        }
+        String normalName = glassName + "_glass_encased_pipe";
+        String windowName = glassName + "_glass_encased_window_pipe";
+
+        Block normal = new GlassEncasedPipeBlock(
+                BlockBehaviour.Properties.ofFullCopy(AllBlocks.ENCASED_FLUID_PIPE.get()).noOcclusion(),
+                () -> glass);
+        registerBlock(event, normalName, normal);
+
+        Block window = new GlassEncasedWindowPipeBlock(
+                BlockBehaviour.Properties.ofFullCopy(AllBlocks.GLASS_FLUID_PIPE.get()).noOcclusion(),
+                () -> glass);
+        registerBlock(event, windowName, window);
+
+        Variant variant = new Variant(glass, normal, window, glassName);
+        VARIANTS.add(variant);
+        BY_GLASS.put(glass, variant);
+    }
+
+    private static void registerBlock(RegisterEvent event, String name, Block block) {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID, name);
+        event.register(Registries.BLOCK, id, () -> block);
+        CreateColorfulCasing.ITEMS.register(name,
+                () -> new BlockItem(block, new Item.Properties()));
+    }
+
+    public static List<Variant> all() {
+        return VARIANTS;
+    }
+
+    public static Variant byGlass(Block glass) {
+        return BY_GLASS.get(glass);
+    }
+
+    /** 复用 Create 的 BE 与包壳注册表。 */
+    public static void addToCreate(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            for (Variant variant : VARIANTS) {
+                if (!DynamicCasings.isActive(variant.glass())) {
+                    continue;
+                }
+                EncasingRegistry.addVariant(
+                        (Block & EncasableBlock) AllBlocks.FLUID_PIPE.get(),
+                        (Block & EncasedBlock) variant.normal());
+                addValid(AllBlockEntityTypes.ENCASED_FLUID_PIPE.get(), variant.normal());
+                addValid(AllBlockEntityTypes.GLASS_FLUID_PIPE.get(), variant.window());
+            }
+            CreateColorfulCasing.LOGGER.info("[GlassPipes] 注册 {} 个玻璃包壳管道", VARIANTS.size());
+        });
+    }
+
+    private static void addValid(BlockEntityType<?> type, Block block) {
+        try {
+            java.lang.reflect.Field field = BlockEntityType.class.getDeclaredField("validBlocks");
+            field.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            java.util.Set<Block> current = (java.util.Set<Block>) field.get(type);
+            java.util.Set<Block> mutable = new java.util.HashSet<>(current);
+            mutable.add(block);
+            field.set(type, java.util.Collections.unmodifiableSet(mutable));
+        } catch (Exception e) {
+            CreateColorfulCasing.LOGGER.warn("[GlassPipes] 无法把 {} 加入 {} 的 validBlocks",
+                    block, type, e);
+        }
+    }
+
+    public static class GlassEncasedPipeBlock extends EncasedPipeBlock {
+        public GlassEncasedPipeBlock(BlockBehaviour.Properties properties,
+                                     java.util.function.Supplier<Block> casing) {
+            super(properties, casing);
+        }
+
+        @Override
+        public BlockEntityType<? extends FluidPipeBlockEntity> getBlockEntityType() {
+            return AllBlockEntityTypes.ENCASED_FLUID_PIPE.get();
+        }
+
+        @Override
+        public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+            InteractionResult result = super.onWrenched(state, context);
+            if (!context.getLevel().isClientSide) {
+                Block.popResource(context.getLevel(), context.getClickedPos(),
+                        new ItemStack(getCasing()));
+            }
+            return result;
+        }
+    }
+
+    public static class GlassEncasedWindowPipeBlock extends GlassFluidPipeBlock implements EncasedBlock {
+        private final java.util.function.Supplier<Block> casing;
+
+        public GlassEncasedWindowPipeBlock(BlockBehaviour.Properties properties,
+                                           java.util.function.Supplier<Block> casing) {
+            super(properties);
+            this.casing = casing;
+        }
+
+        @Override
+        public Block getCasing() {
+            return casing.get();
+        }
+
+        @Override
+        public BlockEntityType<? extends StraightPipeBlockEntity> getBlockEntityType() {
+            return AllBlockEntityTypes.GLASS_FLUID_PIPE.get();
+        }
+
+        @Override
+        public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+            Level level = context.getLevel();
+            BlockPos pos = context.getClickedPos();
+            if (level.isClientSide) {
+                return InteractionResult.SUCCESS;
+            }
+            FluidTransportBehaviour.cacheFlows(level, pos);
+            BlockState newState = AllBlocks.GLASS_FLUID_PIPE.getDefaultState()
+                    .setValue(GlassFluidPipeBlock.AXIS, state.getValue(GlassFluidPipeBlock.AXIS))
+                    .setValue(GlassFluidPipeBlock.ALT, state.getValue(GlassFluidPipeBlock.ALT))
+                    .setValue(BlockStateProperties.WATERLOGGED,
+                            state.getValue(BlockStateProperties.WATERLOGGED));
+            level.setBlockAndUpdate(pos, newState);
+            FluidTransportBehaviour.loadFlows(level, pos);
+            Block.popResource(level, pos, new ItemStack(getCasing()));
+            return InteractionResult.SUCCESS;
+        }
+    }
+}

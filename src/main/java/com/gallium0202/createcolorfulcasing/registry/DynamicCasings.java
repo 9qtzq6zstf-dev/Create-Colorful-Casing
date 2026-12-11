@@ -97,6 +97,7 @@ public final class DynamicCasings {
             event.register(Registries.BLOCK, glassId, () -> glass);
             SOURCE_IDS.put(glass, sourceId);
             EncasedVariants.register(event, glass, name);
+            GlassPipes.register(event, glass, name);
             ITEMS.add(CreateColorfulCasing.ITEMS.register(name,
                     () -> new GlassCasingItem((GlassCasingBlock) glass, new Item.Properties())));
         }
@@ -247,7 +248,7 @@ public final class DynamicCasings {
         return readJson(ns, "models/" + path + ".json");
     }
 
-    private static com.google.gson.JsonObject readJson(String namespace, String path) {
+    public static com.google.gson.JsonObject readJson(String namespace, String path) {
         java.nio.file.Path file = findResource(namespace, "assets/" + namespace + "/" + path);
         if (file == null) {
             return null;
@@ -261,7 +262,7 @@ public final class DynamicCasings {
         }
     }
 
-    private static java.nio.file.Path findResource(String namespace, String path) {
+    public static java.nio.file.Path findResource(String namespace, String path) {
         try {
             IModFileInfo info = ModList.get().getModFileById(namespace);
             if (info == null) {

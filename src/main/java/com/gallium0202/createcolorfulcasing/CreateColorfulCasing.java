@@ -33,5 +33,7 @@ public class CreateColorfulCasing {
         modEventBus.addListener(
                 com.gallium0202.createcolorfulcasing.registry.EncasedVariants::addToCreate);
         modEventBus.addListener(ModDataGenerators::gatherData);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                com.gallium0202.createcolorfulcasing.registry.GlassPipeEncaseHandler::onUseItemOn);
     }
 }

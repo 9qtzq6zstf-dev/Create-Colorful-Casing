@@ -127,6 +127,7 @@ public final class EncasedVariants {
 
     /** 必须在方块注册完成后调用。 */
     public static void addToCreate(FMLCommonSetupEvent event) {
+        GlassPipes.addToCreate(event);
         event.enqueueWork(() -> {
             Set<Block> supported = new HashSet<>();
             for (Block target : new Block[]{

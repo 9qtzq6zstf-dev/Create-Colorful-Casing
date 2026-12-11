@@ -102,6 +102,7 @@ public final class CasingCT {
             CreateClient.MODEL_SWAPPER.getCustomBlockModels().register(key,
                     model -> new CTModel(model, behaviour));
         }
+        GlassPipeModels.registerAll();
     }
 
     public static void register(Block glassBlock) {
