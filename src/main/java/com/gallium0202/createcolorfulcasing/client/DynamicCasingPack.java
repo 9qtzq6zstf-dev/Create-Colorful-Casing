@@ -152,9 +152,7 @@ public final class DynamicCasingPack {
                             + "  \"render_type\": \"minecraft:cutout\",\n"
                             + "  \"textures\": {\"0\": \"" + flat + "\", \"particle\": \"" + flat + "\"}\n}\n");
             put(map, "models/block/" + normal + "_open.json",
-                    "{\n  \"parent\": \"create:block/encased_fluid_pipe/block_open\",\n"
-                            + "  \"render_type\": \"minecraft:cutout\",\n"
-                            + "  \"textures\": {\"0\": \"" + opening + "\", \"particle\": \"" + opening + "\"}\n}\n");
+                    openPanelModel(opening));
 
             put(map, "blockstates/" + normal + ".json", pipeBlockstate(ns, normal));
             put(map, "blockstates/" + window + ".json", windowBlockstate(ns, normal));
@@ -167,6 +165,16 @@ public final class DynamicCasingPack {
     }
 
     /** 开口面板保留外圈，中间挖 8x8 孔，避免挡住完整管道端头。 */
+    /** 开口面板向外偏 0.01，避免和管道端环共面闪烁。 */
+    private static String openPanelModel(String texture) {
+        return "{\n  \"render_type\": \"minecraft:cutout\",\n"
+                + "  \"textures\": {\"0\": \"" + texture + "\", \"particle\": \"" + texture + "\"},\n"
+                + "  \"elements\": [{\n"
+                + "    \"from\": [0, 0, 15], \"to\": [16, 16, 16.01],\n"
+                + "    \"faces\": {\"south\": {\"uv\": [0, 0, 16, 16], \"texture\": \"#0\"}}\n"
+                + "  }]\n}\n";
+    }
+
     private static String openRingModel(String texture) {
         return "{\n  \"render_type\": \"minecraft:cutout\",\n"
                 + "  \"textures\": {\"0\": \"" + texture + "\", \"particle\": \"" + texture + "\"},\n"
