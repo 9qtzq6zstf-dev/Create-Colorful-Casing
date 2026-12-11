@@ -128,20 +128,6 @@ public final class GlassPipes {
         }
 
         @Override
-        public boolean skipRendering(BlockState state, BlockState adjacent, Direction side) {
-            Block other = adjacent.getBlock();
-            GlassPipes.Variant variant = GlassPipes.byGlass(getCasing());
-            if (variant == null) {
-                return false;
-            }
-            if ((other == variant.normal() || other == variant.window())
-                    && state.getValue(FACING_TO_PROPERTY_MAP.get(side))) {
-                return true;
-            }
-            return false;
-        }
-
-        @Override
         public InteractionResult onWrenched(BlockState state, UseOnContext context) {
             InteractionResult result = super.onWrenched(state, context);
             if (!context.getLevel().isClientSide) {
@@ -169,20 +155,6 @@ public final class GlassPipes {
         @Override
         public BlockEntityType<? extends StraightPipeBlockEntity> getBlockEntityType() {
             return AllBlockEntityTypes.GLASS_FLUID_PIPE.get();
-        }
-
-        @Override
-        public boolean skipRendering(BlockState state, BlockState adjacent, Direction side) {
-            Block other = adjacent.getBlock();
-            GlassPipes.Variant variant = GlassPipes.byGlass(getCasing());
-            if (variant == null) {
-                return false;
-            }
-            if ((other == variant.normal() || other == variant.window())
-                    && side.getAxis() == state.getValue(GlassFluidPipeBlock.AXIS)) {
-                return true;
-            }
-            return false;
         }
 
         @Override

@@ -173,25 +173,16 @@ public final class DynamicCasingPack {
         StringBuilder sb = new StringBuilder("{\n  \"multipart\": [\n");
         boolean first = true;
         for (String[] panel : panels) {
-            for (String state : new String[]{"false", "true"}) {
-                if (!first) {
-                    sb.append(",\n");
-                }
-                first = false;
-                sb.append("    {\"apply\": {\"model\": \"").append(ns).append(":block/")
-                        .append(name);
-                if (state.equals("false")) {
-                    sb.append("_flat");
-                } else {
-                    sb.append("_open");
-                }
-                sb.append("\"");
-                if (!panel[2].equals("0")) {
-                    sb.append(", \"").append(panel[1]).append("\": ").append(panel[2]);
-                }
-                sb.append("}, \"when\": {\"").append(panel[0]).append("\": \"")
-                        .append(state).append("\"}}");
+            if (!first) {
+                sb.append(",\n");
             }
+            first = false;
+            sb.append("    {\"apply\": {\"model\": \"").append(ns).append(":block/")
+                    .append(name).append("_flat\"");
+            if (!panel[2].equals("0")) {
+                sb.append(", \"").append(panel[1]).append("\": ").append(panel[2]);
+            }
+            sb.append("}, \"when\": {\"").append(panel[0]).append("\": \"false\"}}");
         }
         com.google.gson.JsonObject sourceState = DynamicCasings.readJson("create",
                 "blockstates/fluid_pipe.json");
@@ -214,26 +205,19 @@ public final class DynamicCasingPack {
         String[] axes = {"x", "y", "z"};
         for (String axis : axes) {
             String[] flats;
-            String[] opens;
             String windowRot;
             if (axis.equals("y")) {
                 flats = new String[]{"north|y|180", "south|y|0", "west|y|90", "east|y|270"};
-                opens = new String[]{"down|x|-90", "up|x|90"};
                 windowRot = "";
             } else if (axis.equals("x")) {
                 flats = new String[]{"down|x|-90", "up|x|90", "north|y|180", "south|y|0"};
-                opens = new String[]{"west|y|90", "east|y|270"};
                 windowRot = ", \"x\": 90, \"y\": 90";
             } else {
                 flats = new String[]{"down|x|-90", "up|x|90", "west|y|90", "east|y|270"};
-                opens = new String[]{"north|y|180", "south|y|0"};
                 windowRot = ", \"x\": 90";
             }
             for (String flat : flats) {
                 first = appendWindowEntry(sb, first, ns, name + "_flat", axis, flat);
-            }
-            for (String open : opens) {
-                first = appendWindowEntry(sb, first, ns, name + "_open", axis, open);
             }
             if (!first) {
                 sb.append(",\n");
