@@ -147,7 +147,7 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
             if (neighbour == Neighbour.OTHER) {
                 // 外露端：只剔除端环上与外层开口同向、且共面重叠的那一面。
                 // 同侧反向面、端环侧面、管道本体都保留。
-                return !opening && quad.getDirection() == face && isOnBoundary(quad, face);
+                return !opening && normalOf(quad) == face && isOnBoundary(quad, face);
             }
             return opening;
         }
@@ -166,5 +166,31 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
         }
         // 端面/端环外圈一般贴在 16 或 0；留 0.5px 容差，避免与外壳开口共面闪烁
         return max - min < 0.5f && (min < 0.5f || min > 15.5f);
+    }
+
+    private static Direction normalOf(BakedQuad quad) {
+        int[] vertices = quad.getVertices();
+        float x0 = Float.intBitsToFloat(vertices[0]);
+        float y0 = Float.intBitsToFloat(vertices[1]);
+        float z0 = Float.intBitsToFloat(vertices[2]);
+        float x1 = Float.intBitsToFloat(vertices[8]);
+        float y1 = Float.intBitsToFloat(vertices[9]);
+        float z1 = Float.intBitsToFloat(vertices[10]);
+        float x2 = Float.intBitsToFloat(vertices[16]);
+        float y2 = Float.intBitsToFloat(vertices[17]);
+        float z2 = Float.intBitsToFloat(vertices[18]);
+        float ax = x1 - x0, ay = y1 - y0, az = z1 - z0;
+        float bx = x2 - x0, by = y2 - y0, bz = z2 - z0;
+        float nx = ay * bz - az * by;
+        float ny = az * bx - ax * bz;
+        float nz = ax * by - ay * bx;
+        float axAbs = Math.abs(nx), ayAbs = Math.abs(ny), azAbs = Math.abs(nz);
+        if (axAbs >= ayAbs && axAbs >= azAbs) {
+            return nx >= 0 ? Direction.EAST : Direction.WEST;
+        }
+        if (ayAbs >= azAbs) {
+            return ny >= 0 ? Direction.UP : Direction.DOWN;
+        }
+        return nz >= 0 ? Direction.SOUTH : Direction.NORTH;
     }
 }
