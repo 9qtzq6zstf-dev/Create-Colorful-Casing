@@ -145,8 +145,9 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
         boolean flat = flatSprite != null && sprite.equals(flatSprite);
         if (open) {
             if (neighbour == Neighbour.OTHER) {
-                // 外露端：只剔除与外壳开口共面重叠的管道面，保留端环和管道本体
-                return !opening && isOnBoundary(quad, face);
+                // 外露端：只剔除端环上与外层开口同向、且共面重叠的那一面。
+                // 同侧反向面、端环侧面、管道本体都保留。
+                return !opening && quad.getDirection() == face && isOnBoundary(quad, face);
             }
             return opening;
         }
