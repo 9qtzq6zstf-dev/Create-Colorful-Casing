@@ -11,6 +11,7 @@ import com.simibubi.create.content.fluids.FluidTransportBehaviour.AttachmentType
 import com.simibubi.create.content.fluids.pipes.EncasedPipeBlock;
 import com.simibubi.create.content.fluids.pipes.FluidPipeBlock;
 import com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock;
+import com.gallium0202.createcolorfulcasing.registry.GlassCasingBlock;
 import com.simibubi.create.foundation.model.BakedModelWrapperWithData;
 
 import net.minecraft.client.renderer.RenderType;
@@ -32,14 +33,20 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
 public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
     private static final ModelProperty<Map<Direction, AttachmentTypes>> ATTACHMENTS =
             new ModelProperty<>();
-    private static final ModelProperty<Map<Direction, Boolean>> OPEN_TO_PIPE =
+    private static final ModelProperty<Map<Direction, Neighbour>> NEIGHBOURS =
             new ModelProperty<>();
 
-    private final boolean window;
+    private enum Neighbour {
+        PIPE, CASING, OTHER
+    }
 
-    public GlassPipeAttachmentModel(BakedModel template, boolean window) {
+    private final boolean window;
+    private final String flatSprite;
+
+    public GlassPipeAttachmentModel(BakedModel template, boolean window, String flatSprite) {
         super(template);
         this.window = window;
+        this.flatSprite = flatSprite;
     }
 
     @Override
@@ -47,7 +54,7 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
                                                 BlockPos pos, BlockState state,
                                                 ModelData blockEntityData) {
         Map<Direction, AttachmentTypes> map = new EnumMap<>(Direction.class);
-        Map<Direction, Boolean> openToPipe = new EnumMap<>(Direction.class);
+        Map<Direction, Neighbour> neighbours = new EnumMap<>(Direction.class);
         for (Direction direction : Direction.values()) {
             boolean open;
             if (window) {
@@ -57,18 +64,23 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
                 BooleanProperty property = EncasedPipeBlock.FACING_TO_PROPERTY_MAP.get(direction);
                 open = property != null && state.hasProperty(property) && state.getValue(property);
             }
+            BlockState neighbour = world.getBlockState(pos.relative(direction));
+            Neighbour type = neighbour.getBlock() instanceof FluidPipeBlock
+                    || neighbour.getBlock() instanceof EncasedPipeBlock
+                    || neighbour.getBlock() instanceof GlassFluidPipeBlock
+                    ? Neighbour.PIPE
+                    : neighbour.getBlock() instanceof GlassCasingBlock
+                    ? Neighbour.CASING
+                    : Neighbour.OTHER;
+            neighbours.put(direction, type);
             if (!open) {
                 continue;
             }
-            BlockState neighbour = world.getBlockState(pos.relative(direction));
-            boolean pipe = neighbour.getBlock() instanceof FluidPipeBlock
-                    || neighbour.getBlock() instanceof EncasedPipeBlock
-                    || neighbour.getBlock() instanceof GlassFluidPipeBlock;
-            openToPipe.put(direction, pipe);
-            map.put(direction, pipe ? AttachmentTypes.CONNECTION : AttachmentTypes.RIM);
+            map.put(direction, type == Neighbour.OTHER
+                    ? AttachmentTypes.RIM : AttachmentTypes.CONNECTION);
         }
         builder.with(ATTACHMENTS, map);
-        return builder.with(OPEN_TO_PIPE, openToPipe);
+        return builder.with(NEIGHBOURS, neighbours);
     }
 
     @Override
@@ -88,16 +100,35 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
             }
         }
 
-        Map<Direction, Boolean> openToPipe = data.get(OPEN_TO_PIPE);
-        if (openToPipe != null && side != null && openToPipe.containsKey(side)) {
-            boolean neighbourPipe = openToPipe.get(side);
-            quads.removeIf(quad -> {
-                boolean opening = quad.getSprite().contents().name().getPath()
-                        .contains("encased_pipe");
-                // 外露端：保留外壳开口，剔除管道端面
-                // 相邻管道：保留管道，剔除外壳开口
-                return neighbourPipe ? opening : !opening;
-            });
+        Map<Direction, Neighbour> neighbours = data.get(NEIGHBOURS);
+        if (neighbours != null && side != null) {
+            Neighbour neighbour = neighbours.get(side);
+            if (neighbour != null) {
+                boolean open;
+                if (window) {
+                    open = state.hasProperty(GlassFluidPipeBlock.AXIS)
+                            && state.getValue(GlassFluidPipeBlock.AXIS) == side.getAxis();
+                } else {
+                    BooleanProperty property = EncasedPipeBlock.FACING_TO_PROPERTY_MAP.get(side);
+                    open = property != null && state.hasProperty(property)
+                            && state.getValue(property);
+                }
+                quads.removeIf(quad -> {
+                    String sprite = quad.getSprite().contents().name().getPath();
+                    boolean opening = sprite.contains("encased_pipe");
+                    boolean flat = flatSprite != null && sprite.equals(flatSprite);
+                    if (open) {
+                        // 外露端：保留外壳开口，剔除管道端面
+                        // 相邻管道/机壳：保留管道，剔除外壳开口
+                        if (neighbour == Neighbour.OTHER) {
+                            return !opening;
+                        }
+                        return opening;
+                    }
+                    // 侧面贴普通玻璃机壳：剔除外壳平面，保留管道
+                    return flat && neighbour == Neighbour.CASING;
+                });
+            }
         }
         return quads;
     }
