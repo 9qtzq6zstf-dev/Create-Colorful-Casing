@@ -77,8 +77,9 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
             if (!open) {
                 continue;
             }
-            map.put(direction, type == Neighbour.OTHER
-                    ? AttachmentTypes.RIM : AttachmentTypes.CONNECTION);
+            // 相邻是包壳管才用接头；普通玻璃机壳/空气都保留端环
+            map.put(direction, type == Neighbour.PIPE
+                    ? AttachmentTypes.CONNECTION : AttachmentTypes.RIM);
         }
         if (!LOGGED.contains(pos.toShortString())) {
             LOGGED.add(pos.toShortString());
