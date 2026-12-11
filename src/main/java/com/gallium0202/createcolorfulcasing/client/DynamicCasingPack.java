@@ -193,6 +193,17 @@ public final class DynamicCasingPack {
                         .append(state).append("\"}}");
             }
         }
+        com.google.gson.JsonObject sourceState = DynamicCasings.readJson("create",
+                "blockstates/fluid_pipe.json");
+        if (sourceState != null && sourceState.has("multipart")) {
+            for (var part : sourceState.getAsJsonArray("multipart")) {
+                if (!first) {
+                    sb.append(",\n");
+                }
+                first = false;
+                sb.append("    ").append(part.toString());
+            }
+        }
         sb.append("\n  ]\n}\n");
         return sb.toString();
     }

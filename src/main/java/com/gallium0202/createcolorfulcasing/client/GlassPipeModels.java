@@ -60,8 +60,7 @@ public final class GlassPipeModels {
                         net.minecraft.client.renderer.RenderType.cutout());
                 ResourceLocation key = BuiltInRegistries.BLOCK.getKey(block);
                 CreateClient.MODEL_SWAPPER.getCustomBlockModels().register(key,
-                        model -> new GlassPipeModel(new CTModel(model, behaviour),
-                                variant.glass(), block == variant.window()));
+                        model -> new CTModel(model, behaviour));
             }
         }
     }
