@@ -145,10 +145,24 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
         boolean flat = flatSprite != null && sprite.equals(flatSprite);
         if (open) {
             if (neighbour == Neighbour.OTHER) {
-                return !opening;
+                // 外露端：只剔除与外壳开口共面重叠的管道面，保留端环和管道本体
+                return !opening && isOnBoundary(quad, face);
             }
             return opening;
         }
         return flat && (neighbour == Neighbour.CASING || neighbour == Neighbour.PIPE);
+    }
+
+    private static boolean isOnBoundary(BakedQuad quad, Direction face) {
+        int[] vertices = quad.getVertices();
+        int axis = face.getAxis().ordinal();
+        float min = Float.MAX_VALUE;
+        float max = -Float.MAX_VALUE;
+        for (int i = 0; i < 4; i++) {
+            float value = Float.intBitsToFloat(vertices[i * 8 + axis]);
+            min = Math.min(min, value);
+            max = Math.max(max, value);
+        }
+        return max - min < 0.01f && (min < 0.01f || min > 15.99f);
     }
 }
