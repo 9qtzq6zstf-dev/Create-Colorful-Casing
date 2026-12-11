@@ -188,19 +188,16 @@ public final class DynamicCasingPack {
         StringBuilder sb = new StringBuilder("{\n  \"multipart\": [\n");
         boolean first = true;
         for (String[] panel : panels) {
-            for (String state : new String[]{"false", "true"}) {
-                if (!first) {
-                    sb.append(",\n");
-                }
-                first = false;
-                sb.append("    {\"apply\": {\"model\": \"").append(ns).append(":block/")
-                        .append(name).append(state.equals("false") ? "_flat" : "_open").append("\"");
-                if (!panel[2].equals("0")) {
-                    sb.append(", \"").append(panel[1]).append("\": ").append(panel[2]);
-                }
-                sb.append("}, \"when\": {\"").append(panel[0]).append("\": \"")
-                        .append(state).append("\"}}");
+            if (!first) {
+                sb.append(",\n");
             }
+            first = false;
+            sb.append("    {\"apply\": {\"model\": \"").append(ns).append(":block/")
+                    .append(name).append("_flat\"");
+            if (!panel[2].equals("0")) {
+                sb.append(", \"").append(panel[1]).append("\": ").append(panel[2]);
+            }
+            sb.append("}, \"when\": {\"").append(panel[0]).append("\": \"false\"}}");
         }
         com.google.gson.JsonObject sourceState = DynamicCasings.readJson("create",
                 "blockstates/fluid_pipe.json");
