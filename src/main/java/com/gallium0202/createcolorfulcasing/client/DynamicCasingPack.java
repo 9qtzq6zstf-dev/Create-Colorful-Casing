@@ -149,9 +149,11 @@ public final class DynamicCasingPack {
 
             put(map, "models/block/" + normal + "_flat.json",
                     "{\n  \"parent\": \"create:block/encased_fluid_pipe/block_flat\",\n"
+                            + "  \"render_type\": \"minecraft:cutout\",\n"
                             + "  \"textures\": {\"0\": \"" + flat + "\", \"particle\": \"" + flat + "\"}\n}\n");
             put(map, "models/block/" + normal + "_open.json",
                     "{\n  \"parent\": \"create:block/encased_fluid_pipe/block_open\",\n"
+                            + "  \"render_type\": \"minecraft:cutout\",\n"
                             + "  \"textures\": {\"0\": \"" + opening + "\", \"particle\": \"" + opening + "\"}\n}\n");
 
             put(map, "blockstates/" + normal + ".json", pipeBlockstate(ns, normal));

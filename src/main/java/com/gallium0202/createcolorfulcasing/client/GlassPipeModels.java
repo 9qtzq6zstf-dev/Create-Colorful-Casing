@@ -48,17 +48,7 @@ public final class GlassPipeModels {
             CTSpriteShiftEntry shift = CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL, plain, connected);
 
             ConnectedTextureBehaviour behaviour = new com.simibubi.create.content.decoration.encasing
-                    .EncasedCTBehaviour(shift) {
-                @Override
-                public CTSpriteShiftEntry getShift(BlockState state, Direction direction,
-                                                   TextureAtlasSprite sprite) {
-                    if (sprite == null || sprite.contents() == null) {
-                        return null;
-                    }
-                    return sprite.contents().name().equals(plain) ? shift : null;
-                }
-            };
-
+                    .EncasedCTBehaviour(shift);
             var connectivity = CreateClient.CASING_CONNECTIVITY;
             if (connectivity != null) {
                 connectivity.make(variant.normal(), shift, (state, face) -> true);
@@ -66,6 +56,8 @@ public final class GlassPipeModels {
             }
 
             for (Block block : new Block[]{variant.normal(), variant.window()}) {
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(block,
+                        net.minecraft.client.renderer.RenderType.cutout());
                 ResourceLocation key = BuiltInRegistries.BLOCK.getKey(block);
                 CreateClient.MODEL_SWAPPER.getCustomBlockModels().register(key,
                         model -> new GlassPipeModel(new CTModel(model, behaviour),
