@@ -151,7 +151,10 @@ public final class DynamicCasingPack {
                     "{\n  \"parent\": \"create:block/encased_fluid_pipe/block_flat\",\n"
                             + "  \"render_type\": \"minecraft:cutout\",\n"
                             + "  \"textures\": {\"0\": \"" + flat + "\", \"particle\": \"" + flat + "\"}\n}\n");
-            put(map, "models/block/" + normal + "_open.json", openRingModel(opening));
+            put(map, "models/block/" + normal + "_open.json",
+                    "{\n  \"parent\": \"create:block/encased_fluid_pipe/block_open\",\n"
+                            + "  \"render_type\": \"minecraft:cutout\",\n"
+                            + "  \"textures\": {\"0\": \"" + opening + "\", \"particle\": \"" + opening + "\"}\n}\n");
 
             put(map, "blockstates/" + normal + ".json", pipeBlockstate(ns, normal));
             put(map, "blockstates/" + window + ".json", windowBlockstate(ns, normal));
@@ -188,16 +191,19 @@ public final class DynamicCasingPack {
         StringBuilder sb = new StringBuilder("{\n  \"multipart\": [\n");
         boolean first = true;
         for (String[] panel : panels) {
-            if (!first) {
-                sb.append(",\n");
+            for (String state : new String[]{"false", "true"}) {
+                if (!first) {
+                    sb.append(",\n");
+                }
+                first = false;
+                sb.append("    {\"apply\": {\"model\": \"").append(ns).append(":block/")
+                        .append(name).append(state.equals("false") ? "_flat" : "_open").append("\"");
+                if (!panel[2].equals("0")) {
+                    sb.append(", \"").append(panel[1]).append("\": ").append(panel[2]);
+                }
+                sb.append("}, \"when\": {\"").append(panel[0]).append("\": \"")
+                        .append(state).append("\"}}");
             }
-            first = false;
-            sb.append("    {\"apply\": {\"model\": \"").append(ns).append(":block/")
-                    .append(name).append("_flat\"");
-            if (!panel[2].equals("0")) {
-                sb.append(", \"").append(panel[1]).append("\": ").append(panel[2]);
-            }
-            sb.append("}, \"when\": {\"").append(panel[0]).append("\": \"false\"}}");
         }
         com.google.gson.JsonObject sourceState = DynamicCasings.readJson("create",
                 "blockstates/fluid_pipe.json");

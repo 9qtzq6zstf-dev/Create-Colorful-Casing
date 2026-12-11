@@ -32,9 +32,14 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
 public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
     private static final ModelProperty<Map<Direction, AttachmentTypes>> ATTACHMENTS =
             new ModelProperty<>();
+    private static final ModelProperty<Map<Direction, Boolean>> OPEN_TO_PIPE =
+            new ModelProperty<>();
 
-    public GlassPipeAttachmentModel(BakedModel template) {
+    private final boolean window;
+
+    public GlassPipeAttachmentModel(BakedModel template, boolean window) {
         super(template);
+        this.window = window;
     }
 
     @Override
@@ -42,18 +47,28 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
                                                 BlockPos pos, BlockState state,
                                                 ModelData blockEntityData) {
         Map<Direction, AttachmentTypes> map = new EnumMap<>(Direction.class);
+        Map<Direction, Boolean> openToPipe = new EnumMap<>(Direction.class);
         for (Direction direction : Direction.values()) {
-            BooleanProperty property = EncasedPipeBlock.FACING_TO_PROPERTY_MAP.get(direction);
-            if (property == null || !state.hasProperty(property) || !state.getValue(property)) {
+            boolean open;
+            if (window) {
+                open = state.hasProperty(GlassFluidPipeBlock.AXIS)
+                        && state.getValue(GlassFluidPipeBlock.AXIS) == direction.getAxis();
+            } else {
+                BooleanProperty property = EncasedPipeBlock.FACING_TO_PROPERTY_MAP.get(direction);
+                open = property != null && state.hasProperty(property) && state.getValue(property);
+            }
+            if (!open) {
                 continue;
             }
             BlockState neighbour = world.getBlockState(pos.relative(direction));
             boolean pipe = neighbour.getBlock() instanceof FluidPipeBlock
                     || neighbour.getBlock() instanceof EncasedPipeBlock
                     || neighbour.getBlock() instanceof GlassFluidPipeBlock;
+            openToPipe.put(direction, pipe);
             map.put(direction, pipe ? AttachmentTypes.CONNECTION : AttachmentTypes.RIM);
         }
-        return builder.with(ATTACHMENTS, map);
+        builder.with(ATTACHMENTS, map);
+        return builder.with(OPEN_TO_PIPE, openToPipe);
     }
 
     @Override
@@ -71,6 +86,18 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
                         .get(direction).get()
                         .getQuads(state, side, rand, data, renderType));
             }
+        }
+
+        Map<Direction, Boolean> openToPipe = data.get(OPEN_TO_PIPE);
+        if (openToPipe != null && side != null && openToPipe.containsKey(side)) {
+            boolean neighbourPipe = openToPipe.get(side);
+            quads.removeIf(quad -> {
+                boolean opening = quad.getSprite().contents().name().getPath()
+                        .contains("encased_pipe");
+                // 外露端：保留外壳开口，剔除管道端面
+                // 相邻管道：保留管道，剔除外壳开口
+                return neighbourPipe ? opening : !opening;
+            });
         }
         return quads;
     }

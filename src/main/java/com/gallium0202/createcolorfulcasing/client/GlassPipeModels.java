@@ -61,7 +61,7 @@ public final class GlassPipeModels {
                 ResourceLocation key = BuiltInRegistries.BLOCK.getKey(block);
                 CreateClient.MODEL_SWAPPER.getCustomBlockModels().register(key,
                         model -> new GlassPipeAttachmentModel(
-                                new CTModel(model, behaviour)));
+                                new CTModel(model, behaviour), block == variant.window()));
             }
         }
     }
