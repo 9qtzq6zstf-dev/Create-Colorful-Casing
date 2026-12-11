@@ -40,6 +40,7 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
         PIPE, CASING, OTHER
     }
 
+    private static final java.util.Set<String> LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final boolean window;
     private final String flatSprite;
 
@@ -79,6 +80,11 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
             map.put(direction, type == Neighbour.OTHER
                     ? AttachmentTypes.RIM : AttachmentTypes.CONNECTION);
         }
+        if (!LOGGED.contains(pos.toShortString())) {
+            LOGGED.add(pos.toShortString());
+            com.gallium0202.createcolorfulcasing.CreateColorfulCasing.LOGGER.info(
+                    "[PipeCull] gather {} at {} -> {}", state.getBlock(), pos, neighbours);
+        }
         builder.with(ATTACHMENTS, map);
         return builder.with(NEIGHBOURS, neighbours);
     }
@@ -87,6 +93,10 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
     public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand,
                                     ModelData data, RenderType renderType) {
         List<BakedQuad> quads = new ArrayList<>(super.getQuads(state, side, rand, data, renderType));
+        if (LOGGED.add("q:" + state.getBlock() + ":" + side)) {
+            com.gallium0202.createcolorfulcasing.CreateColorfulCasing.LOGGER.info(
+                    "[PipeQuads] {} side={} n={}", state.getBlock(), side, quads.size());
+        }
         Map<Direction, AttachmentTypes> map = data.get(ATTACHMENTS);
         if (map == null) {
             return quads;
@@ -101,35 +111,43 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
         }
 
         Map<Direction, Neighbour> neighbours = data.get(NEIGHBOURS);
-        if (neighbours != null && side != null) {
-            Neighbour neighbour = neighbours.get(side);
-            if (neighbour != null) {
-                boolean open;
-                if (window) {
-                    open = state.hasProperty(GlassFluidPipeBlock.AXIS)
-                            && state.getValue(GlassFluidPipeBlock.AXIS) == side.getAxis();
-                } else {
-                    BooleanProperty property = EncasedPipeBlock.FACING_TO_PROPERTY_MAP.get(side);
-                    open = property != null && state.hasProperty(property)
-                            && state.getValue(property);
-                }
-                quads.removeIf(quad -> {
-                    String sprite = quad.getSprite().contents().name().getPath();
-                    boolean opening = sprite.contains("encased_pipe");
-                    boolean flat = flatSprite != null && sprite.equals(flatSprite);
-                    if (open) {
-                        // 外露端：保留外壳开口，剔除管道端面
-                        // 相邻管道/机壳：保留管道，剔除外壳开口
-                        if (neighbour == Neighbour.OTHER) {
-                            return !opening;
-                        }
-                        return opening;
-                    }
-                    // 侧面贴普通玻璃机壳：剔除外壳平面，保留管道
-                    return flat && (neighbour == Neighbour.CASING || neighbour == Neighbour.PIPE);
-                });
+        if (neighbours != null) {
+            quads.removeIf(quad -> shouldRemove(state, quad, side, neighbours));
+            if (LOGGED.add("f:" + state.getBlock() + ":" + side)) {
+                com.gallium0202.createcolorfulcasing.CreateColorfulCasing.LOGGER.info(
+                        "[PipeFilter] {} side={} after={}", state.getBlock(), side, quads.size());
             }
         }
         return quads;
+    }
+
+    private boolean shouldRemove(BlockState state, BakedQuad quad, Direction querySide,
+                                  Map<Direction, Neighbour> neighbours) {
+        Direction face = querySide != null ? querySide : quad.getDirection();
+        if (face == null) {
+            return false;
+        }
+        Neighbour neighbour = neighbours.get(face);
+        if (neighbour == null) {
+            return false;
+        }
+        boolean open;
+        if (window) {
+            open = state.hasProperty(GlassFluidPipeBlock.AXIS)
+                    && state.getValue(GlassFluidPipeBlock.AXIS) == face.getAxis();
+        } else {
+            BooleanProperty property = EncasedPipeBlock.FACING_TO_PROPERTY_MAP.get(face);
+            open = property != null && state.hasProperty(property) && state.getValue(property);
+        }
+        String sprite = quad.getSprite().contents().name().getPath();
+        boolean opening = sprite.contains("encased_pipe");
+        boolean flat = flatSprite != null && sprite.equals(flatSprite);
+        if (open) {
+            if (neighbour == Neighbour.OTHER) {
+                return !opening;
+            }
+            return opening;
+        }
+        return flat && (neighbour == Neighbour.CASING || neighbour == Neighbour.PIPE);
     }
 }
