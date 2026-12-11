@@ -126,7 +126,7 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
                         return opening;
                     }
                     // 侧面贴普通玻璃机壳：剔除外壳平面，保留管道
-                    return flat && neighbour == Neighbour.CASING;
+                    return flat && (neighbour == Neighbour.CASING || neighbour == Neighbour.PIPE);
                 });
             }
         }

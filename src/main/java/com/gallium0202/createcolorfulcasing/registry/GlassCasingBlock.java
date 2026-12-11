@@ -25,6 +25,10 @@ public class GlassCasingBlock extends TransparentBlock {
                                  net.minecraft.world.level.block.state.BlockState adjacent,
                                  net.minecraft.core.Direction side) {
         net.minecraft.world.level.block.Block block = adjacent.getBlock();
+        GlassPipes.Variant pipe = GlassPipes.byGlass(this);
+        if (pipe != null && (block == pipe.normal() || block == pipe.window())) {
+            return true;
+        }
         if (block instanceof com.simibubi.create.content.decoration.encasing.EncasedBlock encased
                 && encased.getCasing() == this) {
             return EncasedFaces.isFullFace(adjacent, side.getOpposite());
