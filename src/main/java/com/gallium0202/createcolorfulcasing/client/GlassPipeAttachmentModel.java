@@ -163,6 +163,7 @@ public class GlassPipeAttachmentModel extends BakedModelWrapperWithData {
             min = Math.min(min, value);
             max = Math.max(max, value);
         }
-        return max - min < 0.01f && (min < 0.01f || min > 15.99f);
+        // 端面/端环外圈一般贴在 16 或 0；留 0.5px 容差，避免与外壳开口共面闪烁
+        return max - min < 0.5f && (min < 0.5f || min > 15.5f);
     }
 }
