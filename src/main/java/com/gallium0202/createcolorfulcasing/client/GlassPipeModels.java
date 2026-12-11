@@ -52,6 +52,9 @@ public final class GlassPipeModels {
                 @Override
                 public CTSpriteShiftEntry getShift(BlockState state, Direction direction,
                                                    TextureAtlasSprite sprite) {
+                    if (sprite == null || sprite.contents() == null) {
+                        return null;
+                    }
                     return sprite.contents().name().equals(plain) ? shift : null;
                 }
             };
