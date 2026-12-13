@@ -72,7 +72,14 @@ public class GlassCasingBlock extends TransparentBlock implements WeatheringGlas
 
     @Override
     public MutableComponent getName() {
-        return displayName(sourceId);
+        MutableComponent name = displayName(sourceId);
+        if (style.clear()) {
+            String text = name.getString()
+                    .replace("玻璃机壳", "通透玻璃机壳")
+                    .replace("Glass Casing", "Clear Glass Casing");
+            return Component.literal(text);
+        }
+        return name;
     }
 
     public static MutableComponent displayName(ResourceLocation sourceId) {
