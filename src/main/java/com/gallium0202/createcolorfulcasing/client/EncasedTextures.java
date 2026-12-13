@@ -73,7 +73,12 @@ public final class EncasedTextures {
     }
 
     private static Block findEncased(Block source) {
-        for (Block variant : EncasingRegistry.getVariants(AllBlocks.COGWHEEL.get())) {
+        // 首次资源加载与 common setup 可并行；禁止迭代会被初始化线程追加的 ArrayList。
+        Object[] variants = EncasingRegistry.getVariants(AllBlocks.COGWHEEL.get()).toArray();
+        for (Object value : variants) {
+            if (!(value instanceof Block variant)) {
+                continue;
+            }
             if (variant instanceof EncasedBlock encased && encased.getCasing() == source) {
                 return variant;
             }

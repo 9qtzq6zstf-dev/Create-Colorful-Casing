@@ -75,6 +75,9 @@ public class CasingGlassSpriteSource implements SpriteSource {
             if (sideConnectedTex == null) {
                 sideConnectedTex = sideTex;
             }
+            if (sideConnectedTex != null && manager.getResource(png(sideConnectedTex, "")).isEmpty()) {
+                sideConnectedTex = sideTex;
+            }
             NativeImage sideMask = read(manager, ENCASED_SIDE_MASK);
             if (sideTex != null && sideMask != null) {
                 NativeImage side = compose(manager, ENCASED_SIDE_BASE, png(sideTex, ""), sideMask);
@@ -111,7 +114,11 @@ public class CasingGlassSpriteSource implements SpriteSource {
                     added++;
                 }
 
-                NativeImage connected = compose(manager, GLASS_CONNECTED, png(tex, "_connected"),
+                ResourceLocation connectedSource = png(tex, "_connected");
+                if (manager.getResource(connectedSource).isEmpty()) {
+                    connectedSource = png(tex, "");
+                }
+                NativeImage connected = compose(manager, GLASS_CONNECTED, connectedSource,
                         buildMask(manager, sizes, true));
                 if (connected != null) {
                     addSprite(output, CasingSprites.connected(source, label), connected);

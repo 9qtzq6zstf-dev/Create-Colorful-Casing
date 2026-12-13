@@ -131,6 +131,21 @@ public final class DynamicCasingPack {
 
     /** 玻璃包壳管道：外壳用玻璃 CT 面板，内层裸管由客户端模型包装器动态叠加。 */
     private static void buildPipes(Map<ResourceLocation, byte[]> map) {
+        for (var variant : com.gallium0202.createcolorfulcasing.registry.AddonPipeVariants.all()) {
+            Block source = DynamicCasings.source(variant.glass());
+            String flat = CasingSprites.plain(source, CasingFaces.resolve(source).group(
+                    net.minecraft.core.Direction.UP)).toString();
+            put(map, "models/block/" + variant.name() + "_flat.json",
+                    "{\"parent\":\"create:block/encased_fluid_pipe/block_flat\","
+                            + "\"render_type\":\"minecraft:cutout\",\"textures\":{\"0\":\"" + flat
+                            + "\",\"particle\":\"" + flat + "\"}}");
+            put(map, "models/block/" + variant.name() + "_open.json", pipeOpeningFrame(flat));
+            put(map, "blockstates/" + variant.name() + ".json",
+                    variant.window() ? windowBlockstate(CreateColorfulCasing.MODID, variant.name())
+                            : pipeBlockstate(CreateColorfulCasing.MODID, variant.name()));
+            put(map, "models/item/" + variant.name() + ".json",
+                    "{\"parent\":\"" + CreateColorfulCasing.MODID + ":block/" + variant.name() + "_flat\"}");
+        }
         for (com.gallium0202.createcolorfulcasing.registry.GlassPipes.Variant variant
                 : com.gallium0202.createcolorfulcasing.registry.GlassPipes.all()) {
             Block source = DynamicCasings.source(variant.glass());
@@ -418,12 +433,15 @@ public final class DynamicCasingPack {
                 }
             }
             boolean chinese = "zh_cn".equals(lang);
+            String glassName = chinese
+                    ? (sourceName.contains("机壳") ? sourceName.replace("机壳", "玻璃机壳") : "玻璃" + sourceName)
+                    : (sourceName.contains("Casing") ? sourceName.replace("Casing", "Glass Casing") : "Glass " + sourceName);
             obj.addProperty(base + "_glass_encased_pipe", chinese
-                    ? sourceName + "玻璃机壳包裹的流体管道"
-                    : sourceName + " Glass Encased Fluid Pipe");
+                    ? glassName + "包裹的流体管道"
+                    : glassName + " Encased Fluid Pipe");
             obj.addProperty(base + "_glass_encased_window_pipe", chinese
-                    ? sourceName + "玻璃机壳包裹的开窗流体管道"
-                    : sourceName + " Glass Encased Windowed Fluid Pipe");
+                    ? glassName + "包裹的玻璃流体管道"
+                    : glassName + " Encased Glass Fluid Pipe");
         }
         for (Block glass : DynamicCasings.SOURCE_IDS.keySet()) {
             ResourceLocation sourceId = DynamicCasings.sourceId(glass);

@@ -21,6 +21,12 @@ public class GlassCasingBlock extends TransparentBlock {
     }
 
     @Override
+    public float getShadeBrightness(net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+        return 1.0f;
+    }
+
+    @Override
     public boolean skipRendering(net.minecraft.world.level.block.state.BlockState state,
                                  net.minecraft.world.level.block.state.BlockState adjacent,
                                  net.minecraft.core.Direction side) {

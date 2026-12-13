@@ -51,7 +51,7 @@ public final class GlassPipeModels {
                         net.minecraft.client.renderer.RenderType.cutout());
                 ResourceLocation key = BuiltInRegistries.BLOCK.getKey(block);
                 CreateClient.MODEL_SWAPPER.getCustomBlockModels().register(key,
-                        model -> new VisiblePipeModel(new CTModel(model, behaviour)));
+                        model -> new VisiblePipeModel(new GlassCTModel(model, behaviour)));
             }
         }
     }

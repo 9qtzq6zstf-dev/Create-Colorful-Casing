@@ -69,6 +69,7 @@ public final class CasingFaces {
 
         // 沿 parent 链合并 textures（子模型优先）
         String current = modelId;
+        Map<String, String> rawTextures = new LinkedHashMap<>();
         for (int depth = 0; depth < 10 && current != null; depth++) {
             JsonObject json = readModel(current);
             if (json == null) {
@@ -77,18 +78,21 @@ public final class CasingFaces {
             if (json.has("textures")) {
                 for (Map.Entry<String, JsonElement> e : json.getAsJsonObject("textures").entrySet()) {
                     String raw = e.getValue().getAsString();
-                    ResourceLocation resolved;
-                    if (raw.startsWith("#")) {
-                        resolved = faces.textures.get(raw.substring(1));
-                    } else {
-                        resolved = resolveTexture(id, raw);
-                    }
-                    if (resolved != null) {
-                        faces.textures.putIfAbsent(e.getKey(), resolved);
-                    }
+                    rawTextures.putIfAbsent(e.getKey(), raw);
                 }
             }
             current = json.has("parent") ? json.get("parent").getAsString() : null;
+        }
+        for (String key : rawTextures.keySet()) {
+            String raw = rawTextures.get(key);
+            Set<String> visited = new LinkedHashSet<>();
+            while (raw != null && raw.startsWith("#") && visited.add(raw)) {
+                raw = rawTextures.get(raw.substring(1));
+            }
+            ResourceLocation resolved = resolveTexture(id, raw);
+            if (resolved != null) {
+                faces.textures.put(key, resolved);
+            }
         }
         if (faces.textures.isEmpty()) {
             faces.textures.put("all", ResourceLocation.fromNamespaceAndPath(

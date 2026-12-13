@@ -100,7 +100,7 @@ public final class CasingCT {
             }
             ResourceLocation key = BuiltInRegistries.BLOCK.getKey(variant.block());
             CreateClient.MODEL_SWAPPER.getCustomBlockModels().register(key,
-                    model -> new CTModel(model, behaviour));
+                    model -> new GlassCTModel(model, behaviour));
         }
         GlassPipeModels.registerAll();
     }
@@ -137,7 +137,7 @@ public final class CasingCT {
                     return byFace.get(direction);
                 }
             };
-            return new CTModel(model, behaviour);
+            return new GlassCTModel(model, behaviour);
         });
     }
 }

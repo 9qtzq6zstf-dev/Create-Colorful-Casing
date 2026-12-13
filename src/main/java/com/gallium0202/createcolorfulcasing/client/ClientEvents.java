@@ -20,6 +20,57 @@ public final class ClientEvents {
         CasingCT.registerAll();
     }
 
+    public static void onModifyBakingResult(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
+        for (var variant : com.gallium0202.createcolorfulcasing.registry.AddonPipeVariants.all()) {
+            var source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.source(variant.glass());
+            var label = CasingFaces.resolve(source).group(net.minecraft.core.Direction.UP);
+            var shift = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
+                    com.simibubi.create.foundation.block.connected.AllCTTypes.OMNIDIRECTIONAL,
+                    CasingSprites.plain(source, label), CasingSprites.connected(source, label));
+            com.simibubi.create.CreateClient.CASING_CONNECTIVITY.make(variant.block(), shift,
+                    (state, face) -> variant.window()
+                            ? state.getValue(com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock.AXIS) != face.getAxis()
+                            : !state.getValue(com.simibubi.create.content.fluids.pipes.EncasedPipeBlock.FACING_TO_PROPERTY_MAP.get(face)));
+            for (var state : variant.block().getStateDefinition().getPossibleStates()) {
+                var location = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
+                event.getModels().computeIfPresent(location, (key, model) -> new VisiblePipeModel(
+                        new GlassCTModel(model, new com.simibubi.create.content.decoration.encasing.EncasedCTBehaviour(shift))));
+            }
+        }
+        // 每个后注册变体包装自己的烘焙模型，不能假设来源模型已由其他模组总线完成 CT 替换。
+        for (var variant : com.gallium0202.createcolorfulcasing.registry.AddonKineticVariants.all()) {
+            var block = variant.block();
+            var source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.source(variant.glass());
+            var shift = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
+                    com.simibubi.create.foundation.block.connected.AllCTTypes.OMNIDIRECTIONAL,
+                    CasingSprites.plain(source, CasingFaces.resolve(source).group(net.minecraft.core.Direction.UP)),
+                    CasingSprites.connected(source, CasingFaces.resolve(source).group(net.minecraft.core.Direction.UP)));
+            com.simibubi.create.CreateClient.CASING_CONNECTIVITY.make(block, shift,
+                    (state, face) -> com.gallium0202.createcolorfulcasing.registry.EncasedFaces.isFullFace(state, face));
+            var sideV = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
+                    com.simibubi.create.foundation.block.connected.AllCTTypes.VERTICAL,
+                    CasingSprites.encasedSide(source), CasingSprites.encasedSideConnected(source));
+            var sideH = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
+                    com.simibubi.create.foundation.block.connected.AllCTTypes.HORIZONTAL,
+                    CasingSprites.encasedSide(source), CasingSprites.encasedSideConnected(source));
+            com.simibubi.create.foundation.block.connected.ConnectedTextureBehaviour behaviour = switch (variant.kind()) {
+                case SHAFT -> new com.simibubi.create.content.decoration.encasing.EncasedCTBehaviour(shift);
+                case COGWHEEL -> new com.simibubi.create.content.kinetics.simpleRelays.encased.EncasedCogCTBehaviour(
+                        shift, net.createmod.catnip.data.Couple.create(sideV, sideH));
+                case LARGE_COGWHEEL -> new com.simibubi.create.content.kinetics.simpleRelays.encased.EncasedCogCTBehaviour(shift);
+            };
+            for (var state : block.getStateDefinition().getPossibleStates()) {
+                var location = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
+                event.getModels().computeIfPresent(location, (key, model) -> new GlassCTModel(model, behaviour));
+            }
+        }
+    }
+
+    public static void registerRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(com.gallium0202.createcolorfulcasing.registry.AddonKineticVariants.type(),
+                AddonKineticRenderer::new);
+    }
+
     /** 烘焙完成后只读校验：合成的 sprite 是否和实际模型对得上。 */
     public static void onBakingCompleted(net.neoforged.neoforge.client.event.ModelEvent.BakingCompleted event) {
         int mismatches = 0;

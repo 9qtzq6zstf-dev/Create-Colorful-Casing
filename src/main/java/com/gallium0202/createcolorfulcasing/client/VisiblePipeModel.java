@@ -13,7 +13,7 @@ import com.simibubi.create.content.decoration.encasing.EncasedBlock;
 import com.simibubi.create.content.fluids.pipes.EncasedPipeBlock;
 import com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock;
 import com.simibubi.create.content.fluids.pipes.FluidPipeBlock;
-import com.simibubi.create.foundation.model.BakedModelWrapperWithData;
+import net.neoforged.neoforge.client.model.BakedModelWrapper;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -30,11 +30,13 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
 import net.neoforged.neoforge.common.util.TriState;
 
 /** 外壳与裸管分别渲染，让原版裸管模型保留端环、接头和内部结构。 */
-final class VisiblePipeModel extends BakedModelWrapperWithData {
+final class VisiblePipeModel extends BakedModelWrapper<BakedModel> {
     private record PipeData(BlockState state, BakedModel model, ModelData data) {
     }
 
     private static final ModelProperty<PipeData> PIPE = new ModelProperty<>();
+    private static final Set<net.minecraft.world.level.block.Block> CHECKED_MODELS =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final ModelProperty<Set<Direction>> HIDDEN_SHELL_FACES = new ModelProperty<>();
 
     private static boolean isOpen(BlockState state, Direction face) {
@@ -43,11 +45,41 @@ final class VisiblePipeModel extends BakedModelWrapperWithData {
                 : state.getValue(EncasedPipeBlock.FACING_TO_PROPERTY_MAP.get(face));
     }
 
+    private static boolean connectsBack(BlockAndTintGetter world, BlockPos pos, BlockState neighbour,
+                                         Direction direction) {
+        // canConnectTo 对 FluidPipeBlock 只检查类型，不能用于决定是否隐藏端面。
+        // 邻接管道还必须朝本管道开放；侧向贴着开窗直管不算连接。
+        if (neighbour.getBlock() instanceof com.simibubi.create.content.fluids.pipes.IAxisPipe) {
+            return neighbour.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS)
+                    == direction.getAxis();
+        }
+        if (neighbour.getBlock() instanceof FluidPipeBlock || neighbour.getBlock() instanceof EncasedPipeBlock) {
+            var property = EncasedPipeBlock.FACING_TO_PROPERTY_MAP.get(direction.getOpposite());
+            return neighbour.hasProperty(property) && neighbour.getValue(property);
+        }
+        return FluidPipeBlock.canConnectTo(world, pos, neighbour, direction);
+    }
+
     VisiblePipeModel(BakedModel shell) {
         super(shell);
     }
 
+    /** Create 的包装器不递归收集数据，附属代理须显式补齐内部管道数据。 */
+    static ModelData withPipeData(BakedModel model, ModelData shellData, BlockAndTintGetter world,
+            BlockPos pos, BlockState shell, ModelData blockEntityData) {
+        return new VisiblePipeModel(model).gatherModelData(shellData.derive(), world, pos, shell,
+                blockEntityData).build();
+    }
+
     private static BlockState bareState(BlockState state) {
+        var registeredSource = com.gallium0202.createcolorfulcasing.registry.AddonPipeVariants.source(state.getBlock());
+        if (registeredSource != null) {
+            if (registeredSource instanceof GlassFluidPipeBlock) {
+                return com.gallium0202.createcolorfulcasing.registry.AddonKineticVariants.copyProperties(
+                        state, registeredSource.defaultBlockState());
+            }
+            return EncasedPipeBlock.transferSixWayProperties(state, registeredSource.defaultBlockState());
+        }
         if (state.getBlock() instanceof GlassPipes.GlassEncasedWindowPipeBlock) {
             return AllBlocks.GLASS_FLUID_PIPE.getDefaultState()
                     .setValue(GlassFluidPipeBlock.AXIS, state.getValue(GlassFluidPipeBlock.AXIS))
@@ -62,7 +94,12 @@ final class VisiblePipeModel extends BakedModelWrapperWithData {
     }
 
     @Override
-    protected ModelData.Builder gatherModelData(ModelData.Builder builder, BlockAndTintGetter world,
+    public ModelData getModelData(BlockAndTintGetter world, BlockPos pos, BlockState state, ModelData data) {
+        ModelData shell = originalModel.getModelData(world, pos, state, data);
+        return gatherModelData(shell.derive(), world, pos, state, data).build();
+    }
+
+    private ModelData.Builder gatherModelData(ModelData.Builder builder, BlockAndTintGetter world,
                                                BlockPos pos, BlockState state, ModelData blockEntityData) {
         // 只改变渲染查询；实际世界、连接状态和方块实体不变。
         BlockAndTintGetter view = (BlockAndTintGetter) Proxy.newProxyInstance(
@@ -76,6 +113,8 @@ final class VisiblePipeModel extends BakedModelWrapperWithData {
                         throw e.getCause();
                     }
                 });
+        // 外壳状态可能来自玻璃代理；内部模型必须使用世界中真实附属管道的来源。
+        BlockState actual = world.getBlockState(pos);
         BlockState bare = bareState(state);
         Set<Direction> hidden = EnumSet.noneOf(Direction.class);
         var casing = ((EncasedBlock) state.getBlock()).getCasing();
@@ -90,13 +129,23 @@ final class VisiblePipeModel extends BakedModelWrapperWithData {
                 continue;
             }
             BlockState neighbour = view.getBlockState(neighbourPos);
-            if (FluidPipeBlock.canConnectTo(view, neighbourPos, neighbour, direction)) {
+            if (connectsBack(view, neighbourPos, neighbour, direction)) {
                 hidden.add(direction);
             }
         }
         BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(bare);
+        ModelData pipeData = model.getModelData(view, pos, bare, blockEntityData);
+        if (!net.neoforged.fml.loading.FMLEnvironment.production && CHECKED_MODELS.add(actual.getBlock())) {
+            int count = model.getQuads(bare, null, RandomSource.create(42), pipeData, null).size();
+            for (Direction face : Direction.values()) {
+                count += model.getQuads(bare, face, RandomSource.create(42), pipeData, null).size();
+            }
+            com.gallium0202.createcolorfulcasing.CreateColorfulCasing.LOGGER.info(
+                    "[VisiblePipeCheck] 实际方块={} 裸管={} 模型={} 面片数={}", actual.getBlock(),
+                    bare.getBlock(), model.getClass().getName(), count);
+        }
         return builder.with(HIDDEN_SHELL_FACES, Set.copyOf(hidden)).with(PIPE, new PipeData(bare, model,
-                model.getModelData(view, pos, bare, blockEntityData)));
+                pipeData));
     }
 
     @Override

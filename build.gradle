@@ -69,6 +69,9 @@ neoForge {
     runs {
         client {
             client()
+            if (project.hasProperty('quickPlayWorld')) {
+                programArguments.addAll '--quickPlaySingleplayer', project.property('quickPlayWorld').toString()
+            }
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
@@ -136,6 +139,13 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // 仅用于开发时查看方块信息，不作为发布模组的必需依赖。
     localRuntime 'maven.modrinth:jade:j3kLnyzH'
+    localRuntime 'maven.modrinth:create-more-cogwheels:ZMoXjT44'
+    localRuntime 'maven.modrinth:architectury-api:xGfBrBzj'
+    localRuntime 'maven.modrinth:create-creative-cogwheels:ZVbK9frN'
+    localRuntime 'maven.modrinth:brass-cogwheels:XHlTdOFc'
+    localRuntime 'maven.modrinth:gears-n-kinetics:qr9hMBnj'
+    localRuntime 'maven.modrinth:create-extra-casing:8w86yown'
+    localRuntime 'maven.modrinth:create-colorful-pipes:UfbDsBTb'
     // Create 依赖
     implementation("com.simibubi.create:create-${minecraft_version}:${create_version}") {
         transitive = false

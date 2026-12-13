@@ -101,7 +101,7 @@ public final class GlassPipes {
         });
     }
 
-    private static void addValid(BlockEntityType<?> type, Block block) {
+    static void addValid(BlockEntityType<?> type, Block block) {
         try {
             java.lang.reflect.Field field = BlockEntityType.class.getDeclaredField("validBlocks");
             field.setAccessible(true);

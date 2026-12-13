@@ -61,12 +61,27 @@ public final class DynamicDataPack {
 
     static Map<ResourceLocation, byte[]> buildData() {
         Map<ResourceLocation, byte[]> resources = new LinkedHashMap<>();
+        for (var variant : AddonPipeVariants.all()) {
+            if (variant.window()) {
+                // 玻璃流体管道通常没有独立物品，引用来源掉落表以保留附属颜色和原生掉落。
+                var sourceId = BuiltInRegistries.BLOCK.getKey(variant.source());
+                String json = "{\"type\":\"minecraft:block\",\"pools\":[{\"rolls\":1,\"entries\":[{"
+                        + "\"type\":\"minecraft:loot_table\",\"value\":\"" + sourceId.getNamespace()
+                        + ":blocks/" + sourceId.getPath() + "\"}]}]}";
+                resources.put(ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID,
+                        "loot_table/blocks/" + variant.name() + ".json"), json.getBytes(StandardCharsets.UTF_8));
+            } else {
+                addLoot(resources, variant.name(), BuiltInRegistries.ITEM.getKey(variant.source().asItem()).toString());
+            }
+        }
         for (var glass : DynamicCasings.SOURCE_IDS.keySet()) {
             String name = BuiltInRegistries.BLOCK.getKey(glass).getPath();
             addLoot(resources, name, CreateColorfulCasing.MODID + ":" + name);
         }
         for (var variant : EncasedVariants.all()) {
-            String drop = switch (variant.kind()) {
+            var addon = AddonKineticVariants.get(variant.block());
+            String drop = addon != null ? BuiltInRegistries.ITEM.getKey(addon.source().asItem()).toString()
+                    : switch (variant.kind()) {
                 case SHAFT -> "create:shaft";
                 case COGWHEEL -> "create:cogwheel";
                 case LARGE_COGWHEEL -> "create:large_cogwheel";
