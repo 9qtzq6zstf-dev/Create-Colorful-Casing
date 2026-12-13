@@ -40,7 +40,7 @@ public final class DynamicCasings {
     /** 动态生成的物品（供创造栏使用） */
     public static final List<DeferredItem<? extends Item>> ITEMS = new ArrayList<>();
 
-    private static final Set<String> USED_NAMES = new LinkedHashSet<>();
+    private static final Map<String, Set<String>> LEGACY_NAMES = new java.util.LinkedHashMap<>();
 
     private DynamicCasings() {
     }
@@ -80,15 +80,13 @@ public final class DynamicCasings {
         if (!event.getRegistryKey().equals(Registries.BLOCK)) {
             return;
         }
-        for (ResourceLocation sourceId : scanCasingIds()) {
-            String path = sourceId.getPath();
-            String base = path.endsWith("_casing")
-                    ? path.substring(0, path.length() - "_casing".length()) : path;
-            String name = base + "_glass_casing";
-            if (!USED_NAMES.add(name)) {
-                name = sourceId.getNamespace() + "_" + name;
-                USED_NAMES.add(name);
-            }
+        List<ResourceLocation> sourceIds = scanCasingIds();
+        sourceIds.sort(java.util.Comparator.comparing(ResourceLocation::toString));
+        for (ResourceLocation sourceId : sourceIds) {
+            String name = CasingNames.glassPath(sourceId.getNamespace(), sourceId.getPath());
+            String legacy = CasingNames.legacyPath(sourceId.getPath());
+            addLegacyName(legacy, name);
+            addLegacyName(sourceId.getNamespace() + "_" + legacy, name);
             ResourceLocation glassId = ResourceLocation.fromNamespaceAndPath(
                     CreateColorfulCasing.MODID, name);
 
@@ -101,12 +99,51 @@ public final class DynamicCasings {
             ITEMS.add(CreateColorfulCasing.ITEMS.register(name,
                     () -> new GlassCasingItem((GlassCasingBlock) glass, new Item.Properties())));
         }
+        registerLegacyAliases(event);
         HiddenCasings.load();
         if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
             com.gallium0202.createcolorfulcasing.client.CasingCT.registerAll();
             com.gallium0202.createcolorfulcasing.client.CasingCT.registerEncasedAll();
         }
         CreateColorfulCasing.LOGGER.info("[DynamicCasings] 共注册 {} 个玻璃机壳", SOURCE_IDS.size());
+    }
+
+    private static void addLegacyName(String legacy, String canonical) {
+        LEGACY_NAMES.computeIfAbsent(legacy, key -> new LinkedHashSet<>()).add(canonical);
+    }
+
+    /** 旧的短名称仅在来源唯一时迁移；有歧义的名称不能安全猜测。 */
+    public static void registerLegacyAliases(RegisterEvent event) {
+        boolean blocks = event.getRegistryKey().equals(Registries.BLOCK);
+        boolean items = event.getRegistryKey().equals(Registries.ITEM);
+        if (!blocks && !items) {
+            return;
+        }
+        String[] suffixes = blocks
+                ? new String[]{"", "_encased_shaft", "_encased_cogwheel", "_encased_large_cogwheel",
+                        "_glass_encased_pipe", "_glass_encased_window_pipe"}
+                : new String[]{"", "_glass_encased_pipe", "_glass_encased_window_pipe"};
+        LEGACY_NAMES.forEach((legacy, targets) -> {
+            if (targets.size() != 1) {
+                if (blocks) {
+                    CreateColorfulCasing.LOGGER.warn(
+                            "[DynamicCasings] 旧 ID {} 来源不唯一，无法自动迁移: {}", legacy, targets);
+                }
+                return;
+            }
+            String target = targets.iterator().next();
+            for (String suffix : suffixes) {
+                ResourceLocation from = ResourceLocation.fromNamespaceAndPath(
+                        CreateColorfulCasing.MODID, legacy + suffix);
+                ResourceLocation to = ResourceLocation.fromNamespaceAndPath(
+                        CreateColorfulCasing.MODID, target + suffix);
+                if (blocks) {
+                    BuiltInRegistries.BLOCK.addAlias(from, to);
+                } else {
+                    BuiltInRegistries.ITEM.addAlias(from, to);
+                }
+            }
+        });
     }
 
     // ---------------- 扫描 ----------------

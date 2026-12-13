@@ -30,6 +30,12 @@ public class CreateColorfulCasing {
         ModCreativeTabs.TABS.register(modEventBus);
 
         modEventBus.addListener(DynamicCasings::onRegisterBlocks);
+        modEventBus.addListener((net.neoforged.neoforge.registries.RegisterEvent event) -> {
+            if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.ITEM)) {
+                DynamicCasings.registerLegacyAliases(event);
+            }
+        });
+        modEventBus.addListener(com.gallium0202.createcolorfulcasing.registry.DynamicDataPack::register);
         modEventBus.addListener(
                 com.gallium0202.createcolorfulcasing.registry.EncasedVariants::addToCreate);
         modEventBus.addListener(ModDataGenerators::gatherData);

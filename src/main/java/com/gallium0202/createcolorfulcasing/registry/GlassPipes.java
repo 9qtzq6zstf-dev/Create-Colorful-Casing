@@ -25,7 +25,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -88,14 +87,15 @@ public final class GlassPipes {
     public static void addToCreate(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             for (Variant variant : VARIANTS) {
+                // 隐藏只限制新套壳；存档中的所有变体仍须能加载方块实体。
+                addValid(AllBlockEntityTypes.ENCASED_FLUID_PIPE.get(), variant.normal());
+                addValid(AllBlockEntityTypes.GLASS_FLUID_PIPE.get(), variant.window());
                 if (!DynamicCasings.isActive(variant.glass())) {
                     continue;
                 }
                 EncasingRegistry.addVariant(
                         (Block & EncasableBlock) AllBlocks.FLUID_PIPE.get(),
                         (Block & EncasedBlock) variant.normal());
-                addValid(AllBlockEntityTypes.ENCASED_FLUID_PIPE.get(), variant.normal());
-                addValid(AllBlockEntityTypes.GLASS_FLUID_PIPE.get(), variant.window());
             }
             CreateColorfulCasing.LOGGER.info("[GlassPipes] 注册 {} 个玻璃包壳管道", VARIANTS.size());
         });
@@ -128,14 +128,20 @@ public final class GlassPipes {
         }
 
         @Override
-        public InteractionResult onWrenched(BlockState state, UseOnContext context) {
-            InteractionResult result = super.onWrenched(state, context);
-            if (!context.getLevel().isClientSide) {
-                Block.popResource(context.getLevel(), context.getClickedPos(),
-                        new ItemStack(getCasing()));
-            }
-            return result;
+        public int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+            return 0;
         }
+
+        @Override
+        public float getShadeBrightness(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+            return 1.0f;
+        }
+
+        @Override
+        public boolean propagatesSkylightDown(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+            return true;
+        }
+
     }
 
     public static class GlassEncasedWindowPipeBlock extends GlassFluidPipeBlock implements EncasedBlock {
@@ -152,9 +158,39 @@ public final class GlassPipes {
             return casing.get();
         }
 
+        // 包壳后外形是完整机壳，不能继续使用 AxisPipeBlock 的细管形状。
+        @Override
+        public net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,
+                net.minecraft.world.level.BlockGetter level, BlockPos pos,
+                net.minecraft.world.phys.shapes.CollisionContext context) {
+            return net.minecraft.world.phys.shapes.Shapes.block();
+        }
+
+        @Override
+        public net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState state,
+                net.minecraft.world.level.BlockGetter level, BlockPos pos,
+                net.minecraft.world.phys.shapes.CollisionContext context) {
+            return net.minecraft.world.phys.shapes.Shapes.block();
+        }
+
         @Override
         public BlockEntityType<? extends StraightPipeBlockEntity> getBlockEntityType() {
             return AllBlockEntityTypes.GLASS_FLUID_PIPE.get();
+        }
+
+        @Override
+        public int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+            return 0;
+        }
+
+        @Override
+        public float getShadeBrightness(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+            return 1.0f;
+        }
+
+        @Override
+        public boolean propagatesSkylightDown(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+            return !state.getValue(BlockStateProperties.WATERLOGGED);
         }
 
         @Override
@@ -172,7 +208,6 @@ public final class GlassPipes {
                             state.getValue(BlockStateProperties.WATERLOGGED));
             level.setBlockAndUpdate(pos, newState);
             FluidTransportBehaviour.loadFlows(level, pos);
-            Block.popResource(level, pos, new ItemStack(getCasing()));
             return InteractionResult.SUCCESS;
         }
     }
