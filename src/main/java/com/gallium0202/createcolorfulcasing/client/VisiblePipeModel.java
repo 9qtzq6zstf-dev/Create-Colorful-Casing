@@ -133,6 +133,12 @@ final class VisiblePipeModel extends BakedModelWrapper<BakedModel> {
             // 只有同种玻璃包壳管才允许隐除外壳；裸管、泵等不参与
             boolean sameEncasedPipe = self != null
                     && GlassPipes.byBlock(realNeighbour.getBlock()) == self;
+            boolean registeredGlassPipe = realNeighbour.getBlock() instanceof GlassPipes.GlassEncasedPipeBlock
+                    || realNeighbour.getBlock() instanceof GlassPipes.GlassEncasedWindowPipeBlock;
+            if (registeredGlassPipe && realNeighbour.getBlock() instanceof EncasedBlock encased
+                    && encased.getCasing() == casing) {
+                sameEncasedPipe = true;
+            }
             if (!sameEncasedPipe) {
                 continue;
             }
