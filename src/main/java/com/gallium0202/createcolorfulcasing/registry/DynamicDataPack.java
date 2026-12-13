@@ -61,37 +61,22 @@ public final class DynamicDataPack {
 
     static Map<ResourceLocation, byte[]> buildData() {
         Map<ResourceLocation, byte[]> resources = new LinkedHashMap<>();
-        for (var variant : AddonPipeVariants.all()) {
-            if (variant.window()) {
+        for (var variant : EncasingVariants.all()) {
+            if (variant.kind() == EncasingVariants.Kind.GLASS_PIPE) {
                 // 玻璃流体管道通常没有独立物品，引用来源掉落表以保留附属颜色和原生掉落。
                 var sourceId = BuiltInRegistries.BLOCK.getKey(variant.source());
                 String json = "{\"type\":\"minecraft:block\",\"pools\":[{\"rolls\":1,\"entries\":[{"
                         + "\"type\":\"minecraft:loot_table\",\"value\":\"" + sourceId.getNamespace()
                         + ":blocks/" + sourceId.getPath() + "\"}]}]}";
                 resources.put(ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID,
-                        "loot_table/blocks/" + variant.name() + ".json"), json.getBytes(StandardCharsets.UTF_8));
+                        "loot_table/blocks/" + variant.path() + ".json"), json.getBytes(StandardCharsets.UTF_8));
             } else {
-                addLoot(resources, variant.name(), BuiltInRegistries.ITEM.getKey(variant.source().asItem()).toString());
+                addLoot(resources, variant.path(), BuiltInRegistries.ITEM.getKey(variant.source().asItem()).toString());
             }
         }
         for (var glass : DynamicCasings.SOURCE_IDS.keySet()) {
             String name = BuiltInRegistries.BLOCK.getKey(glass).getPath();
             addLoot(resources, name, CreateColorfulCasing.MODID + ":" + name);
-        }
-        for (var variant : EncasedVariants.all()) {
-            var addon = AddonKineticVariants.get(variant.block());
-            String drop = addon != null ? BuiltInRegistries.ITEM.getKey(addon.source().asItem()).toString()
-                    : switch (variant.kind()) {
-                case SHAFT -> "create:shaft";
-                case COGWHEEL -> "create:cogwheel";
-                case LARGE_COGWHEEL -> "create:large_cogwheel";
-            };
-            addLoot(resources, variant.path(), drop);
-        }
-        for (var variant : GlassPipes.all()) {
-            addLoot(resources, variant.name() + "_glass_encased_pipe", "create:fluid_pipe");
-            // Create 的开窗管没有独立物品，拆除后与普通管道一样掉落 fluid_pipe。
-            addLoot(resources, variant.name() + "_glass_encased_window_pipe", "create:fluid_pipe");
         }
         return resources;
     }

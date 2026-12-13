@@ -48,7 +48,7 @@ public final class EncasedVariants {
     }
 
     public static void register(RegisterEvent event, Block glass, String glassName) {
-        if (!event.getRegistryKey().equals(Registries.BLOCK)) {
+        if (!event.getRegistryKey().equals(Registries.ITEM)) {
             return;
         }
         Block shaft = new GlassEncasedShaftBlock(
@@ -67,7 +67,7 @@ public final class EncasedVariants {
     private static void registerBlock(RegisterEvent event, Block glass, Kind kind, String path, Block block) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
                 com.gallium0202.createcolorfulcasing.CreateColorfulCasing.MODID, path);
-        event.register(Registries.BLOCK, id, () -> block);
+        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.BLOCK, id, block);
         VARIANTS.add(new Variant(glass, kind, path, block));
     }
 

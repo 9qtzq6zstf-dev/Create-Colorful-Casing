@@ -94,8 +94,6 @@ public final class DynamicCasings {
                     BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS), sourceId);
             event.register(Registries.BLOCK, glassId, () -> glass);
             SOURCE_IDS.put(glass, sourceId);
-            EncasedVariants.register(event, glass, name);
-            GlassPipes.register(event, glass, name);
             ITEMS.add(CreateColorfulCasing.ITEMS.register(name,
                     () -> new GlassCasingItem((GlassCasingBlock) glass, new Item.Properties())));
         }
@@ -103,7 +101,6 @@ public final class DynamicCasings {
         HiddenCasings.load();
         if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
             com.gallium0202.createcolorfulcasing.client.CasingCT.registerAll();
-            com.gallium0202.createcolorfulcasing.client.CasingCT.registerEncasedAll();
         }
         CreateColorfulCasing.LOGGER.info("[DynamicCasings] 共注册 {} 个玻璃机壳", SOURCE_IDS.size());
     }
@@ -141,6 +138,20 @@ public final class DynamicCasings {
                     BuiltInRegistries.BLOCK.addAlias(from, to);
                 } else {
                     BuiltInRegistries.ITEM.addAlias(from, to);
+                }
+            }
+        });
+    }
+
+    public static void registerLegacyAliasesForBlocks() {
+        String[] suffixes = {"_encased_shaft", "_encased_cogwheel", "_encased_large_cogwheel",
+                "_glass_encased_pipe", "_glass_encased_window_pipe"};
+        LEGACY_NAMES.forEach((legacy, targets) -> {
+            if (targets.size() == 1) {
+                for (String suffix : suffixes) {
+                    BuiltInRegistries.BLOCK.addAlias(ResourceLocation.fromNamespaceAndPath(
+                            CreateColorfulCasing.MODID, legacy + suffix), ResourceLocation.fromNamespaceAndPath(
+                            CreateColorfulCasing.MODID, targets.iterator().next() + suffix));
                 }
             }
         });

@@ -21,14 +21,17 @@ public final class ClientEvents {
     }
 
     public static void onModifyBakingResult(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
-        for (var variant : com.gallium0202.createcolorfulcasing.registry.AddonPipeVariants.all()) {
+        for (var variant : com.gallium0202.createcolorfulcasing.registry.EncasingVariants.all()) {
+            if (!variant.pipe()) {
+                continue;
+            }
             var source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.source(variant.glass());
             var label = CasingFaces.resolve(source).group(net.minecraft.core.Direction.UP);
             var shift = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
                     com.simibubi.create.foundation.block.connected.AllCTTypes.OMNIDIRECTIONAL,
                     CasingSprites.plain(source, label), CasingSprites.connected(source, label));
             com.simibubi.create.CreateClient.CASING_CONNECTIVITY.make(variant.block(), shift,
-                    (state, face) -> variant.window()
+                    (state, face) -> variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.GLASS_PIPE
                             ? state.getValue(com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock.AXIS) != face.getAxis()
                             : !state.getValue(com.simibubi.create.content.fluids.pipes.EncasedPipeBlock.FACING_TO_PROPERTY_MAP.get(face)));
             for (var state : variant.block().getStateDefinition().getPossibleStates()) {
@@ -37,8 +40,8 @@ public final class ClientEvents {
                         new GlassCTModel(model, new com.simibubi.create.content.decoration.encasing.EncasedCTBehaviour(shift))));
             }
         }
-        // 每个后注册变体包装自己的烘焙模型，不能假设来源模型已由其他模组总线完成 CT 替换。
-        for (var variant : com.gallium0202.createcolorfulcasing.registry.AddonKineticVariants.all()) {
+        // 原版与附属动力部件使用同一 CT 绑定流程，各自包装自己的烘焙模型。
+        for (var variant : com.gallium0202.createcolorfulcasing.registry.EncasedVariants.all()) {
             var block = variant.block();
             var source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.source(variant.glass());
             var shift = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(

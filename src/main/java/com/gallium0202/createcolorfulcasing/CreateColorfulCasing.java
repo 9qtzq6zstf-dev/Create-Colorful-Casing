@@ -33,8 +33,7 @@ public class CreateColorfulCasing {
         ModCreativeTabs.TABS.register(modEventBus);
 
         modEventBus.addListener(DynamicCasings::onRegisterBlocks);
-        modEventBus.addListener(com.gallium0202.createcolorfulcasing.registry.AddonPipeVariants::register);
-        modEventBus.addListener(com.gallium0202.createcolorfulcasing.registry.AddonKineticVariants::register);
+        modEventBus.addListener(com.gallium0202.createcolorfulcasing.registry.EncasingVariants::register);
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->
                 event.enqueueWork(com.gallium0202.createcolorfulcasing.registry.AddonPipeVariants::setup));
         modEventBus.addListener((net.neoforged.neoforge.registries.RegisterEvent event) -> {
