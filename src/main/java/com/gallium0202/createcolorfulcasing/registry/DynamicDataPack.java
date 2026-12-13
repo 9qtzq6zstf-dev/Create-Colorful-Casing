@@ -81,6 +81,10 @@ public final class DynamicDataPack {
         // 让所有自动注册的玻璃机壳带 create:casing 标签，Jade 才会显示“机壳”。
         StringBuilder values = new StringBuilder();
         for (var glass : DynamicCasings.SOURCE_IDS.keySet()) {
+            // 只把真正的玻璃机壳加入 create:casing，避免未来误标其他方块
+            if (!(glass instanceof GlassCasingBlock)) {
+                continue;
+            }
             if (values.length() > 0) {
                 values.append(",");
             }
