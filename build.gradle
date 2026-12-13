@@ -27,6 +27,12 @@ sourceSets.main.resources {
 }
 
 repositories {
+    exclusiveContent {
+        forRepository {
+            maven { url = 'https://api.modrinth.com/maven' }
+        }
+        filter { includeGroup 'maven.modrinth' }
+    }
     maven { url = "https://maven.aliyun.com/repository/public" }
     maven { url = "https://maven.aliyun.com/repository/gradle-plugin" }
     maven { url = "https://maven.neoforged.net/releases" }
@@ -125,6 +131,11 @@ configurations {
 }
 
 dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // 仅用于开发时查看方块信息，不作为发布模组的必需依赖。
+    localRuntime 'maven.modrinth:jade:j3kLnyzH'
     // Create 依赖
     implementation("com.simibubi.create:create-${minecraft_version}:${create_version}") {
         transitive = false
@@ -155,6 +166,10 @@ dependencies {
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

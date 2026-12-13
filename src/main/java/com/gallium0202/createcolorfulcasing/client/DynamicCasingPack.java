@@ -31,7 +31,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 
 /**
- * 内存资源包：为动态注册的玻璃机壳现生成 blockstate / model / 战利品表 JSON，
+ * 客户端内存资源包：为动态注册的玻璃机壳生成 blockstate / model / 语言 JSON，
  * 不写入 mod 的资源文件夹。
  */
 @OnlyIn(Dist.CLIENT)
@@ -43,11 +43,10 @@ public final class DynamicCasingPack {
 
     public static void register(AddPackFindersEvent event) {
         PackType type = event.getPackType();
-        if (type != PackType.CLIENT_RESOURCES && type != PackType.SERVER_DATA) {
+        if (type != PackType.CLIENT_RESOURCES) {
             return;
         }
-        Map<ResourceLocation, byte[]> resources = type == PackType.CLIENT_RESOURCES
-                ? buildAssets() : buildData();
+        Map<ResourceLocation, byte[]> resources = buildAssets();
         if (resources.isEmpty()) {
             return;
         }
@@ -140,9 +139,6 @@ public final class DynamicCasingPack {
             String flat = source == null
                     ? "create_colorful_casing:block/glass"
                     : CasingSprites.plain(source, label).toString();
-            String opening = source == null
-                    ? "create:block/encased_pipe"
-                    : pipeOpeningTexture(source).toString();
             String ns = CreateColorfulCasing.MODID;
             String normal = variant.name() + "_glass_encased_pipe";
             String window = variant.name() + "_glass_encased_window_pipe";
@@ -151,10 +147,9 @@ public final class DynamicCasingPack {
                     "{\n  \"parent\": \"create:block/encased_fluid_pipe/block_flat\",\n"
                             + "  \"render_type\": \"minecraft:cutout\",\n"
                             + "  \"textures\": {\"0\": \"" + flat + "\", \"particle\": \"" + flat + "\"}\n}\n");
-            put(map, "models/block/" + normal + "_open.json",
-                    openPanelModel(opening));
 
             put(map, "blockstates/" + normal + ".json", pipeBlockstate(ns, normal));
+            put(map, "models/block/" + normal + "_open.json", pipeOpeningFrame(flat));
             put(map, "blockstates/" + window + ".json", windowBlockstate(ns, normal));
 
             put(map, "models/item/" + normal + ".json",
@@ -175,23 +170,6 @@ public final class DynamicCasingPack {
                 + "  }]\n}\n";
     }
 
-    private static String openRingModel(String texture) {
-        return "{\n  \"render_type\": \"minecraft:cutout\",\n"
-                + "  \"textures\": {\"0\": \"" + texture + "\", \"particle\": \"" + texture + "\"},\n"
-                + "  \"elements\": [\n"
-                + ringElement(0, 0, 4, 16, 0, 0, 4, 16) + ",\n"
-                + ringElement(12, 0, 16, 16, 12, 0, 16, 16) + ",\n"
-                + ringElement(4, 0, 12, 4, 4, 0, 12, 4) + ",\n"
-                + ringElement(4, 12, 12, 16, 4, 12, 12, 16) + "\n  ]\n}\n";
-    }
-
-    private static String ringElement(int x1, int y1, int x2, int y2,
-                                      int u1, int v1, int u2, int v2) {
-        return "    {\"from\": [" + x1 + ", " + y1 + ", 15], \"to\": [" + x2 + ", " + y2
-                + ", 16], \"faces\": {\"south\": {\"uv\": [" + u1 + ", " + v1 + ", "
-                + u2 + ", " + v2 + "], \"texture\": \"#0\"}}}";
-    }
-
     private static String pipeBlockstate(String ns, String name) {
         String[][] panels = {
                 {"down", "x", "-90"}, {"up", "x", "90"}, {"north", "y", "180"},
@@ -199,6 +177,7 @@ public final class DynamicCasingPack {
         StringBuilder sb = new StringBuilder("{\n  \"multipart\": [\n");
         boolean first = true;
         for (String[] panel : panels) {
+            // 开口边框在 VisiblePipeModel 中按实际连接情况过滤。
             for (String state : new String[]{"false", "true"}) {
                 if (!first) {
                     sb.append(",\n");
@@ -213,17 +192,7 @@ public final class DynamicCasingPack {
                         .append(state).append("\"}}");
             }
         }
-        com.google.gson.JsonObject sourceState = DynamicCasings.readJson("create",
-                "blockstates/fluid_pipe.json");
-        if (sourceState != null && sourceState.has("multipart")) {
-            for (var part : sourceState.getAsJsonArray("multipart")) {
-                if (!first) {
-                    sb.append(",\n");
-                }
-                first = false;
-                sb.append("    ").append(part.toString());
-            }
-        }
+        // 内部管道及附件由 VisiblePipeModel 使用原版裸管模型完整渲染。
         sb.append("\n  ]\n}\n");
         return sb.toString();
     }
@@ -234,30 +203,49 @@ public final class DynamicCasingPack {
         String[] axes = {"x", "y", "z"};
         for (String axis : axes) {
             String[] flats;
-            String windowRot;
             if (axis.equals("y")) {
                 flats = new String[]{"north|y|180", "south|y|0", "west|y|90", "east|y|270"};
-                windowRot = "";
             } else if (axis.equals("x")) {
                 flats = new String[]{"down|x|-90", "up|x|90", "north|y|180", "south|y|0"};
-                windowRot = ", \"x\": 90, \"y\": 90";
             } else {
                 flats = new String[]{"down|x|-90", "up|x|90", "west|y|90", "east|y|270"};
-                windowRot = ", \"x\": 90";
             }
             for (String flat : flats) {
                 first = appendWindowEntry(sb, first, ns, name + "_flat", axis, flat);
             }
-            if (!first) {
-                sb.append(",\n");
+            String[] ends = switch (axis) {
+                case "x" -> new String[]{"west|y|90", "east|y|270"};
+                case "y" -> new String[]{"down|x|-90", "up|x|90"};
+                default -> new String[]{"north|y|180", "south|y|0"};
+            };
+            for (String end : ends) {
+                first = appendWindowEntry(sb, first, ns, name + "_open", axis, end);
             }
-            first = false;
-            sb.append("    {\"apply\": {\"model\": \"create:block/fluid_pipe/window\"")
-                    .append(windowRot).append("}, \"when\": {\"axis\": \"").append(axis)
-                    .append("\"}}");
         }
         sb.append("\n  ]\n}\n");
         return sb.toString();
+    }
+
+    /** 仅挖去原版端环占用的 [3,13] 区域，其余像素与完整玻璃机壳相同。 */
+    private static String pipeOpeningFrame(String texture) {
+        com.google.gson.JsonObject model = new com.google.gson.JsonObject();
+        model.addProperty("ambientocclusion", false);
+        model.addProperty("render_type", "minecraft:cutout");
+        com.google.gson.JsonObject textures = new com.google.gson.JsonObject();
+        textures.addProperty("frame", texture);
+        textures.addProperty("particle", texture);
+        model.add("textures", textures);
+        com.google.gson.JsonArray elements = new com.google.gson.JsonArray();
+        for (int[] rect : new int[][]{{0, 0, 3, 16}, {13, 0, 16, 16},
+                {3, 0, 13, 3}, {3, 13, 13, 16}}) {
+            String element = "{\"from\":[" + rect[0] + "," + rect[1] + ",16],\"to\":["
+                    + rect[2] + "," + rect[3] + ",16],\"faces\":{\"south\":{\"texture\":\"#frame\","
+                    + "\"uv\":[" + rect[0] + "," + (16 - rect[3]) + "," + rect[2] + ","
+                    + (16 - rect[1]) + "]}}}";
+            elements.add(com.google.gson.JsonParser.parseString(element));
+        }
+        model.add("elements", elements);
+        return model.toString();
     }
 
     private static boolean appendWindowEntry(StringBuilder sb, boolean first, String ns,
@@ -402,17 +390,6 @@ public final class DynamicCasingPack {
                     put(map, "blockstates/" + name + ".json", bs.toString());
                 }
             }
-            String drop = switch (variant.kind()) {
-                case SHAFT -> "create:shaft";
-                case COGWHEEL -> "create:cogwheel";
-                case LARGE_COGWHEEL -> "create:large_cogwheel";
-            };
-            put(map, "loot_table/blocks/" + name + ".json",
-                    "{\n  \"type\": \"minecraft:block\",\n  \"pools\": [{\n"
-                            + "    \"rolls\": 1,\n    \"entries\": [{\"type\": \"minecraft:item\","
-                            + " \"name\": \"" + drop + "\"}],\n"
-                            + "    \"conditions\": [{\"condition\": \"minecraft:survives_explosion\"}]\n"
-                            + "  }]\n}\n");
         }
     }
 
@@ -430,9 +407,23 @@ public final class DynamicCasingPack {
         }
         for (com.gallium0202.createcolorfulcasing.registry.GlassPipes.Variant variant
                 : com.gallium0202.createcolorfulcasing.registry.GlassPipes.all()) {
-            String base = "block.create_colorful_casing." + variant.name();
-            obj.addProperty(base + "_glass_encased_pipe", "Glass Encased Fluid Pipe");
-            obj.addProperty(base + "_glass_encased_window_pipe", "Glass Encased Windowed Fluid Pipe");
+            String base = "block.create_colorful_casing." + variant.name().replace('/', '.');
+            ResourceLocation sourceId = DynamicCasings.sourceId(variant.glass());
+            Block source = DynamicCasings.source(variant.glass());
+            String sourceName = sourceId == null ? variant.name() : sourceId.toString();
+            if (sourceId != null && source != null) {
+                var sourceLang = DynamicCasings.readJson(sourceId.getNamespace(), "lang/" + lang + ".json");
+                if (sourceLang != null && sourceLang.has(source.getDescriptionId())) {
+                    sourceName = sourceLang.get(source.getDescriptionId()).getAsString();
+                }
+            }
+            boolean chinese = "zh_cn".equals(lang);
+            obj.addProperty(base + "_glass_encased_pipe", chinese
+                    ? sourceName + "玻璃机壳包裹的流体管道"
+                    : sourceName + " Glass Encased Fluid Pipe");
+            obj.addProperty(base + "_glass_encased_window_pipe", chinese
+                    ? sourceName + "玻璃机壳包裹的开窗流体管道"
+                    : sourceName + " Glass Encased Windowed Fluid Pipe");
         }
         for (Block glass : DynamicCasings.SOURCE_IDS.keySet()) {
             ResourceLocation sourceId = DynamicCasings.sourceId(glass);
@@ -450,36 +441,6 @@ public final class DynamicCasingPack {
         return net.neoforged.fml.ModList.get().getModContainerById(namespace)
                 .map(container -> container.getModInfo().getDisplayName())
                 .orElse(namespace);
-    }
-
-    private static Map<ResourceLocation, byte[]> buildData() {
-        Map<ResourceLocation, byte[]> map = new LinkedHashMap<>();
-        for (Block glass : DynamicCasings.activeSources().keySet()) {
-            String name = BuiltInRegistries.BLOCK.getKey(glass).getPath();
-            put(map, "loot_table/blocks/" + name + ".json",
-                    "{\n  \"type\": \"minecraft:block\",\n  \"pools\": [{\n"
-                            + "    \"rolls\": 1,\n    \"entries\": [{\"type\": \"minecraft:item\","
-                            + " \"name\": \"" + CreateColorfulCasing.MODID + ":" + name + "\"}],\n"
-                            + "    \"conditions\": [{\"condition\": \"minecraft:survives_explosion\"}]\n"
-                            + "  }]\n}\n");
-        }
-        for (com.gallium0202.createcolorfulcasing.registry.GlassPipes.Variant variant
-                : com.gallium0202.createcolorfulcasing.registry.GlassPipes.all()) {
-            if (!DynamicCasings.isActive(variant.glass())) {
-                continue;
-            }
-            String normal = variant.name() + "_glass_encased_pipe";
-            String window = variant.name() + "_glass_encased_window_pipe";
-            put(map, "loot_table/blocks/" + normal + ".json", lootPipe("create:fluid_pipe"));
-            put(map, "loot_table/blocks/" + window + ".json", lootPipe("create:glass_fluid_pipe"));
-        }
-        return map;
-    }
-
-    private static String lootPipe(String pipe) {
-        return "{\n  \"type\": \"minecraft:block\",\n  \"pools\": [{\n"
-                + "    \"rolls\": 1, \"entries\": [{\"type\": \"minecraft:item\", \"name\": \""
-                + pipe + "\"}]\n  }]\n}\n";
     }
 
     private static void put(Map<ResourceLocation, byte[]> map, String path, String json) {

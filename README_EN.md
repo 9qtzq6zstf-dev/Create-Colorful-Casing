@@ -58,6 +58,17 @@ Config files are located in `config/create_colorful_casing/`:
 
 The output jar is `build/libs/create_colorful_casing-<version>.jar`.
 
+## Registry IDs and existing worlds
+
+Generated IDs include the source namespace: `create:andesite_casing` becomes
+`create_colorful_casing:create/andesite_glass_casing`. Encased variants append their
+suffixes to this path. IDs do not depend on discovery order or other mods' casing names.
+
+Unambiguous legacy short IDs and namespace-prefixed IDs are migrated through registry
+aliases. Ambiguous legacy IDs produce a warning and are not guessed; back up these
+worlds and confirm their mappings manually before upgrading. Hidden casings retain
+their loot tables so existing placed blocks can still drop items.
+
 ## 📄 License
 
 This project is licensed under the **MIT License**, see [LICENSE](LICENSE).

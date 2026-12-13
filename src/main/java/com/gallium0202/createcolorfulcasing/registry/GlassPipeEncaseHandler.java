@@ -2,8 +2,7 @@ package com.gallium0202.createcolorfulcasing.registry;
 
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.fluids.FluidTransportBehaviour;
-import com.simibubi.create.content.fluids.pipes.EncasedPipeBlock;
-import com.simibubi.create.content.fluids.pipes.FluidPipeBlock;
+import com.simibubi.create.content.decoration.encasing.EncasableBlock;
 import com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock;
 
 import net.minecraft.world.ItemInteractionResult;
@@ -26,32 +25,14 @@ public final class GlassPipeEncaseHandler {
         }
         Block casing = casingItem.getBlock();
         GlassPipes.Variant variant = GlassPipes.byGlass(casing);
-        if (variant == null) {
+        if (variant == null || !DynamicCasings.isActive(casing)) {
             return;
         }
 
         Level level = event.getLevel();
         BlockState target = level.getBlockState(event.getPos());
 
-        if (target.getBlock() == AllBlocks.FLUID_PIPE.get()) {
-            if (!level.isClientSide) {
-                FluidTransportBehaviour.cacheFlows(level, event.getPos());
-                BlockState newState = EncasedPipeBlock.transferSixWayProperties(
-                        target, variant.normal().defaultBlockState());
-                if (target.hasProperty(BlockStateProperties.WATERLOGGED)
-                        && newState.hasProperty(BlockStateProperties.WATERLOGGED)) {
-                    newState = newState.setValue(BlockStateProperties.WATERLOGGED,
-                            target.getValue(BlockStateProperties.WATERLOGGED));
-                }
-                level.setBlockAndUpdate(event.getPos(), newState);
-                FluidTransportBehaviour.loadFlows(level, event.getPos());
-                if (event.getPlayer() != null && !event.getPlayer().isCreative()) {
-                    stack.shrink(1);
-                }
-            }
-            event.cancelWithResult(ItemInteractionResult.SUCCESS);
-            return;
-        }
+        // 普通管道由 Create 的 tryEncase / EncasingRegistry 处理，与铜机壳一致。
 
         if (target.getBlock() == AllBlocks.GLASS_FLUID_PIPE.get()) {
             if (!level.isClientSide) {
@@ -65,9 +46,7 @@ public final class GlassPipeEncaseHandler {
                                 target.getValue(BlockStateProperties.WATERLOGGED));
                 level.setBlockAndUpdate(event.getPos(), newState);
                 FluidTransportBehaviour.loadFlows(level, event.getPos());
-                if (event.getPlayer() != null && !event.getPlayer().isCreative()) {
-                    stack.shrink(1);
-                }
+                ((EncasableBlock) AllBlocks.FLUID_PIPE.get()).playEncaseSound(level, event.getPos());
             }
             event.cancelWithResult(ItemInteractionResult.SUCCESS);
         }

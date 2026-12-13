@@ -58,6 +58,16 @@
 
 构建产物位于 `build/libs/create_colorful_casing-<version>.jar`。
 
+## 注册 ID 与旧存档
+
+动态方块和物品的 ID 使用完整来源生成，例如 `create:andesite_casing` 对应
+`create_colorful_casing:create/andesite_glass_casing`，不随扫描顺序或其他模组的同名机壳变化。
+传动杆、齿轮和管道变体沿用该路径并添加各自后缀。
+
+旧版的短 ID 和带来源前缀的 ID 在归属唯一时自动通过注册表别名迁移。
+若多个来源可能对应同一个旧 ID，日志会给出提示，不会猜测归属；此类旧存档需要先备份并人工确认映射。
+隐藏机壳仍保留掉落表，避免已放置方块因隐藏配置失去掉落。
+
 ## 📄 许可
 
 本项目使用 **MIT License**，详见 [LICENSE](LICENSE)。

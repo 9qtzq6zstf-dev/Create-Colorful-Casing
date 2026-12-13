@@ -65,13 +65,6 @@ public final class CreativeTabLayout {
             for (Block glass : blocks) {
                 output.accept(new ItemStack(glass));
                 index++;
-                var pipe = com.gallium0202.createcolorfulcasing.registry.GlassPipes.byGlass(glass);
-                if (pipe != null) {
-                    output.accept(new ItemStack(pipe.normal()));
-                    index++;
-                    output.accept(new ItemStack(pipe.window()));
-                    index++;
-                }
             }
         }
     }
