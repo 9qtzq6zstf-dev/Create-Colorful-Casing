@@ -13,7 +13,11 @@ public class GlassCasingItem extends BlockItem {
     @Override
     public Component getName(ItemStack stack) {
         if (this.getBlock() instanceof GlassCasingBlock glass) {
-            return GlassCasingBlock.displayName(glass.sourceId());
+            Component name = GlassCasingBlock.displayName(glass.sourceId());
+            return glass.style().clear()
+                    ? Component.translatable("block.create_colorful_casing.clear_prefix")
+                            .append(name)
+                    : name;
         }
         return super.getName(stack);
     }

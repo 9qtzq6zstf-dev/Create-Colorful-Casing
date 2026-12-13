@@ -37,6 +37,8 @@ import net.neoforged.neoforgespi.locating.IModFile;
 public final class DynamicCasings {
     /** 玻璃机壳 -> 源机壳 id */
     public static final Map<Block, ResourceLocation> SOURCE_IDS = new IdentityHashMap<>();
+    /** 玻璃机壳 -> 外观样式（普通 / 通透） */
+    public static final Map<Block, CasingStyle> STYLES = new IdentityHashMap<>();
     /** 动态生成的物品（供创造栏使用） */
     public static final List<DeferredItem<? extends Item>> ITEMS = new ArrayList<>();
 
@@ -56,6 +58,10 @@ public final class DynamicCasings {
 
     public static ResourceLocation sourceId(Block glassBlock) {
         return SOURCE_IDS.get(glassBlock);
+    }
+
+    public static CasingStyle style(Block glassBlock) {
+        return STYLES.getOrDefault(glassBlock, CasingStyle.NORMAL);
     }
 
     /** 源方块存在且未被显式隐藏。 */
@@ -87,15 +93,11 @@ public final class DynamicCasings {
             String legacy = CasingNames.legacyPath(sourceId.getPath());
             addLegacyName(legacy, name);
             addLegacyName(sourceId.getNamespace() + "_" + legacy, name);
-            ResourceLocation glassId = ResourceLocation.fromNamespaceAndPath(
-                    CreateColorfulCasing.MODID, name);
+            registerGlass(event, sourceId, name, CasingStyle.NORMAL);
 
-            Block glass = new GlassCasingBlock(
-                    BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS), sourceId);
-            event.register(Registries.BLOCK, glassId, () -> glass);
-            SOURCE_IDS.put(glass, sourceId);
-            ITEMS.add(CreateColorfulCasing.ITEMS.register(name,
-                    () -> new GlassCasingItem((GlassCasingBlock) glass, new Item.Properties())));
+            String clear = name.substring(0, name.length() - "_glass_casing".length())
+                    + "_clear_glass_casing";
+            registerGlass(event, sourceId, clear, CasingStyle.CLEAR);
         }
         registerLegacyAliases(event);
         HiddenCasings.load();
@@ -103,6 +105,19 @@ public final class DynamicCasings {
             com.gallium0202.createcolorfulcasing.client.CasingCT.registerAll();
         }
         CreateColorfulCasing.LOGGER.info("[DynamicCasings] 共注册 {} 个玻璃机壳", SOURCE_IDS.size());
+    }
+
+    private static void registerGlass(RegisterEvent event, ResourceLocation sourceId,
+                                     String name, CasingStyle style) {
+        ResourceLocation glassId = ResourceLocation.fromNamespaceAndPath(
+                CreateColorfulCasing.MODID, name);
+        Block glass = new GlassCasingBlock(
+                BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS), sourceId, style);
+        event.register(Registries.BLOCK, glassId, () -> glass);
+        SOURCE_IDS.put(glass, sourceId);
+        STYLES.put(glass, style);
+        ITEMS.add(CreateColorfulCasing.ITEMS.register(name,
+                () -> new GlassCasingItem((GlassCasingBlock) glass, new Item.Properties())));
     }
 
     private static void addLegacyName(String legacy, String canonical) {

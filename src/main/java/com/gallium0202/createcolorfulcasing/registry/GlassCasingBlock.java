@@ -10,14 +10,24 @@ import net.minecraft.world.level.block.TransparentBlock;
 /** 玻璃机壳：继承原版玻璃行为，名字按源机壳翻译名派生。 */
 public class GlassCasingBlock extends TransparentBlock implements WeatheringGlass {
     private final ResourceLocation sourceId;
+    private final CasingStyle style;
 
     public GlassCasingBlock(Properties properties, ResourceLocation sourceId) {
+        this(properties, sourceId, CasingStyle.NORMAL);
+    }
+
+    public GlassCasingBlock(Properties properties, ResourceLocation sourceId, CasingStyle style) {
         super(properties.randomTicks());
         this.sourceId = sourceId;
+        this.style = style;
     }
 
     public ResourceLocation sourceId() {
         return sourceId;
+    }
+
+    public CasingStyle style() {
+        return style;
     }
 
     @Override

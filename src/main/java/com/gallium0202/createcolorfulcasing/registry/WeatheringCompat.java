@@ -119,8 +119,13 @@ public final class WeatheringCompat {
         }
         var casingTarget = transform(casing, action);
         if (casingTarget.isPresent()) {
+            Block currentGlass = variant == null ? state.getBlock() : variant.glass();
+            com.gallium0202.createcolorfulcasing.registry.CasingStyle style =
+                    DynamicCasings.style(currentGlass);
             Block glass = DynamicCasings.SOURCE_IDS.keySet().stream()
-                    .filter(block -> DynamicCasings.source(block) == casingTarget.get()).findFirst().orElse(null);
+                    .filter(block -> DynamicCasings.source(block) == casingTarget.get())
+                    .filter(block -> DynamicCasings.style(block) == style)
+                    .findFirst().orElse(null);
             if (glass != null) {
                 if (variant == null) {
                     return Optional.of(AddonKineticVariants.copyProperties(state, glass.defaultBlockState()));

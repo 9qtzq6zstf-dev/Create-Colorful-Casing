@@ -97,6 +97,8 @@ public final class DynamicCasingPack {
                 continue;
             }
             Block source = DynamicCasings.source(glass);
+            com.gallium0202.createcolorfulcasing.registry.CasingStyle style =
+                    DynamicCasings.style(glass);
 
             put(map, "blockstates/" + name + ".json",
                     "{\n  \"variants\": {\"\": {\"model\": \""
@@ -109,10 +111,10 @@ public final class DynamicCasingPack {
                 }
                 String label = faces.group(dir);
                 tex.append("    \"").append(dir.getName()).append("\": \"")
-                        .append(CasingSprites.plain(source, label)).append("\"");
+                        .append(CasingSprites.plain(source, label, style)).append("\"");
             }
             tex.append(",\n    \"particle\": \"")
-                    .append(CasingSprites.plain(source, faces.particleLabel)).append("\"");
+                    .append(CasingSprites.plain(source, faces.particleLabel, style)).append("\"");
             put(map, "models/block/" + name + ".json",
                     "{\n  \"parent\": \"minecraft:block/cube\",\n"
                             + "  \"render_type\": \"minecraft:cutout_mipped\",\n"
@@ -136,8 +138,10 @@ public final class DynamicCasingPack {
                 continue;
             }
             Block source = DynamicCasings.source(variant.glass());
+            com.gallium0202.createcolorfulcasing.registry.CasingStyle style =
+                    DynamicCasings.style(variant.glass());
             String flat = CasingSprites.plain(source, CasingFaces.resolve(source).group(
-                    net.minecraft.core.Direction.UP)).toString();
+                    net.minecraft.core.Direction.UP), style).toString();
             String name = variant.path();
             put(map, "models/block/" + name + "_flat.json",
                     "{\"parent\":\"create:block/encased_fluid_pipe/block_flat\","
@@ -320,8 +324,10 @@ public final class DynamicCasingPack {
                 continue;
             }
             Block source = DynamicCasings.source(variant.glass());
+            com.gallium0202.createcolorfulcasing.registry.CasingStyle style =
+                    DynamicCasings.style(variant.glass());
             String casing = CasingSprites.plain(source, CasingFaces.resolve(source).group(
-                    net.minecraft.core.Direction.UP)).toString();
+                    net.minecraft.core.Direction.UP), style).toString();
             String opening = EncasedTextures.gearbox(source).toString();
             String side = (variant.kind()
                     == com.gallium0202.createcolorfulcasing.registry.EncasedVariants.Kind.LARGE_COGWHEEL
