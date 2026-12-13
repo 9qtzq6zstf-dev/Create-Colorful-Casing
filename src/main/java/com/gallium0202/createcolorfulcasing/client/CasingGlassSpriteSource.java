@@ -62,44 +62,6 @@ public class CasingGlassSpriteSource implements SpriteSource {
             Block source = entry.getValue();
             CasingFaces faces = CasingFaces.resolve(source);
 
-            // 套壳齿轮侧面：来源机壳自己的 encased_cogwheel_side 贴图
-            // 侧面采样：来源机壳自己的 encased_cogwheel_side[/_connected]
-            ResourceLocation sideTex = EncasedTextures.side(source, false);
-            ResourceLocation sideConnectedTex = EncasedTextures.side(source, true);
-            if (sideTex == null) {
-                sideTex = faces.groups.get("all");
-                if (sideTex == null && !faces.groups.isEmpty()) {
-                    sideTex = faces.groups.values().iterator().next();
-                }
-            }
-            if (sideConnectedTex == null) {
-                sideConnectedTex = sideTex;
-            }
-            if (sideConnectedTex != null && manager.getResource(png(sideConnectedTex, "")).isEmpty()) {
-                sideConnectedTex = sideTex;
-            }
-            NativeImage sideMask = read(manager, ENCASED_SIDE_MASK);
-            if (sideTex != null && sideMask != null) {
-                NativeImage side = compose(manager, ENCASED_SIDE_BASE, png(sideTex, ""), sideMask);
-                if (side != null) {
-                    addSprite(output, CasingSprites.encasedSide(source), side);
-                    added++;
-                }
-            } else {
-                closeQuietly(sideMask);
-            }
-            NativeImage sideMaskConnected = read(manager, ENCASED_SIDE_MASK_CONNECTED);
-            if (sideConnectedTex != null && sideMaskConnected != null) {
-                NativeImage sideConnected = compose(manager, ENCASED_SIDE_BASE_CONNECTED,
-                        png(sideConnectedTex, ""), sideMaskConnected);
-                if (sideConnected != null) {
-                    addSprite(output, CasingSprites.encasedSideConnected(source), sideConnected);
-                    added++;
-                }
-            } else {
-                closeQuietly(sideMaskConnected);
-            }
-
             for (String label : faces.labels()) {
                 ResourceLocation tex = faces.groups.get(label);
                 if (tex == null) {
