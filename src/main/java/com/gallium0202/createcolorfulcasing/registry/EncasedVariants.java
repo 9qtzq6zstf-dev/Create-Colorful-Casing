@@ -48,7 +48,7 @@ public final class EncasedVariants {
     }
 
     public static void register(RegisterEvent event, Block glass, String glassName) {
-        if (!event.getRegistryKey().equals(Registries.BLOCK)) {
+        if (!event.getRegistryKey().equals(Registries.ITEM)) {
             return;
         }
         Block shaft = new GlassEncasedShaftBlock(
@@ -67,7 +67,7 @@ public final class EncasedVariants {
     private static void registerBlock(RegisterEvent event, Block glass, Kind kind, String path, Block block) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
                 com.gallium0202.createcolorfulcasing.CreateColorfulCasing.MODID, path);
-        event.register(Registries.BLOCK, id, () -> block);
+        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.BLOCK, id, block);
         VARIANTS.add(new Variant(glass, kind, path, block));
     }
 
@@ -129,18 +129,28 @@ public final class EncasedVariants {
     public static void addToCreate(FMLCommonSetupEvent event) {
         GlassPipes.addToCreate(event);
         event.enqueueWork(() -> {
-            Set<Block> supported = new HashSet<>();
-            for (Block target : new Block[]{
-                    AllBlocks.SHAFT.get(), AllBlocks.COGWHEEL.get(), AllBlocks.LARGE_COGWHEEL.get()}) {
+            // 分别快照各目标的原有支持，避免我们随后添加的变体影响判断。
+            java.util.Map<Kind, Set<Block>> supported = new java.util.EnumMap<>(Kind.class);
+            for (Kind kind : Kind.values()) {
+                Block target = switch (kind) {
+                    case SHAFT -> AllBlocks.SHAFT.get();
+                    case COGWHEEL -> AllBlocks.COGWHEEL.get();
+                    case LARGE_COGWHEEL -> AllBlocks.LARGE_COGWHEEL.get();
+                };
+                Set<Block> casings = new HashSet<>();
                 for (Block variant : EncasingRegistry.getVariants(target)) {
                     if (variant instanceof EncasedBlock encased) {
-                        supported.add(encased.getCasing());
+                        casings.add(encased.getCasing());
                     }
                 }
+                supported.put(kind, casings);
             }
 
             // 所有已注册变体都要补进 BE 的 validBlocks，避免旧存档里残留方块报错
             for (Variant variant : VARIANTS) {
+                if (AddonKineticVariants.get(variant.block()) != null) {
+                    continue;
+                }
                 switch (variant.kind()) {
                     case SHAFT -> addValid(AllBlockEntityTypes.ENCASED_SHAFT.get(), variant.block());
                     case COGWHEEL -> addValid(AllBlockEntityTypes.ENCASED_COGWHEEL.get(), variant.block());
@@ -151,8 +161,11 @@ public final class EncasedVariants {
 
             int added = 0;
             for (Variant variant : VARIANTS) {
+                if (AddonKineticVariants.get(variant.block()) != null) {
+                    continue;
+                }
                 Block source = DynamicCasings.source(variant.glass());
-                if (source == null || !supported.contains(source)) {
+                if (source == null || !supported.get(variant.kind()).contains(source)) {
                     continue;
                 }
                 switch (variant.kind()) {

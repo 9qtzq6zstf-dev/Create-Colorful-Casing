@@ -24,6 +24,9 @@ public final class GlassPipeEncaseHandler {
             return;
         }
         Block casing = casingItem.getBlock();
+        if (DynamicCasings.isActive(casing) && AddonPipeVariants.tryEncase(event, casing)) {
+            return;
+        }
         GlassPipes.Variant variant = GlassPipes.byGlass(casing);
         if (variant == null || !DynamicCasings.isActive(casing)) {
             return;

@@ -47,7 +47,7 @@ public final class GlassPipes {
     }
 
     public static void register(RegisterEvent event, Block glass, String glassName) {
-        if (!event.getRegistryKey().equals(Registries.BLOCK)) {
+        if (!event.getRegistryKey().equals(Registries.ITEM)) {
             return;
         }
         String normalName = glassName + "_glass_encased_pipe";
@@ -70,9 +70,8 @@ public final class GlassPipes {
 
     private static void registerBlock(RegisterEvent event, String name, Block block) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID, name);
-        event.register(Registries.BLOCK, id, () -> block);
-        CreateColorfulCasing.ITEMS.register(name,
-                () -> new BlockItem(block, new Item.Properties()));
+        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.BLOCK, id, block);
+        event.register(Registries.ITEM, id, () -> new BlockItem(block, new Item.Properties()));
     }
 
     public static List<Variant> all() {
@@ -110,7 +109,7 @@ public final class GlassPipes {
         });
     }
 
-    private static void addValid(BlockEntityType<?> type, Block block) {
+    static void addValid(BlockEntityType<?> type, Block block) {
         try {
             java.lang.reflect.Field field = BlockEntityType.class.getDeclaredField("validBlocks");
             field.setAccessible(true);

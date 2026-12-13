@@ -25,11 +25,17 @@ public class CreateColorfulCasing {
                     com.gallium0202.createcolorfulcasing.registry.TabMarkerItem::new);
 
     public CreateColorfulCasing(IEventBus modEventBus) {
+        com.gallium0202.createcolorfulcasing.registry.AddonKineticVariants.TYPES.register(modEventBus);
+        modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->
+                event.enqueueWork(com.gallium0202.createcolorfulcasing.registry.AddonKineticVariants::setup));
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);
 
         modEventBus.addListener(DynamicCasings::onRegisterBlocks);
+        modEventBus.addListener(com.gallium0202.createcolorfulcasing.registry.EncasingVariants::register);
+        modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->
+                event.enqueueWork(com.gallium0202.createcolorfulcasing.registry.AddonPipeVariants::setup));
         modEventBus.addListener((net.neoforged.neoforge.registries.RegisterEvent event) -> {
             if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.ITEM)) {
                 DynamicCasings.registerLegacyAliases(event);

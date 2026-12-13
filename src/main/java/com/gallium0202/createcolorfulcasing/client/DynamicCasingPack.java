@@ -131,31 +131,24 @@ public final class DynamicCasingPack {
 
     /** 玻璃包壳管道：外壳用玻璃 CT 面板，内层裸管由客户端模型包装器动态叠加。 */
     private static void buildPipes(Map<ResourceLocation, byte[]> map) {
-        for (com.gallium0202.createcolorfulcasing.registry.GlassPipes.Variant variant
-                : com.gallium0202.createcolorfulcasing.registry.GlassPipes.all()) {
+        for (var variant : com.gallium0202.createcolorfulcasing.registry.EncasingVariants.all()) {
+            if (!variant.pipe()) {
+                continue;
+            }
             Block source = DynamicCasings.source(variant.glass());
-            CasingFaces faces = source == null ? null : CasingFaces.resolve(source);
-            String label = faces == null ? "all" : faces.group(net.minecraft.core.Direction.UP);
-            String flat = source == null
-                    ? "create_colorful_casing:block/glass"
-                    : CasingSprites.plain(source, label).toString();
-            String ns = CreateColorfulCasing.MODID;
-            String normal = variant.name() + "_glass_encased_pipe";
-            String window = variant.name() + "_glass_encased_window_pipe";
-
-            put(map, "models/block/" + normal + "_flat.json",
-                    "{\n  \"parent\": \"create:block/encased_fluid_pipe/block_flat\",\n"
-                            + "  \"render_type\": \"minecraft:cutout\",\n"
-                            + "  \"textures\": {\"0\": \"" + flat + "\", \"particle\": \"" + flat + "\"}\n}\n");
-
-            put(map, "blockstates/" + normal + ".json", pipeBlockstate(ns, normal));
-            put(map, "models/block/" + normal + "_open.json", pipeOpeningFrame(flat));
-            put(map, "blockstates/" + window + ".json", windowBlockstate(ns, normal));
-
-            put(map, "models/item/" + normal + ".json",
-                    "{\n  \"parent\": \"" + ns + ":block/" + normal + "_flat\"\n}\n");
-            put(map, "models/item/" + window + ".json",
-                    "{\n  \"parent\": \"create:block/fluid_pipe/window\"\n}\n");
+            String flat = CasingSprites.plain(source, CasingFaces.resolve(source).group(
+                    net.minecraft.core.Direction.UP)).toString();
+            String name = variant.path();
+            put(map, "models/block/" + name + "_flat.json",
+                    "{\"parent\":\"create:block/encased_fluid_pipe/block_flat\","
+                            + "\"render_type\":\"minecraft:cutout\",\"textures\":{\"0\":\"" + flat
+                            + "\",\"particle\":\"" + flat + "\"}}");
+            put(map, "models/block/" + name + "_open.json", pipeOpeningFrame(flat));
+            boolean window = variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.GLASS_PIPE;
+            put(map, "blockstates/" + name + ".json", window
+                    ? windowBlockstate(CreateColorfulCasing.MODID, name) : pipeBlockstate(CreateColorfulCasing.MODID, name));
+            String parent = window ? "create:block/fluid_pipe/window" : CreateColorfulCasing.MODID + ":block/" + name + "_flat";
+            put(map, "models/item/" + name + ".json", "{\"parent\":\"" + parent + "\"}");
         }
     }
 
@@ -418,12 +411,15 @@ public final class DynamicCasingPack {
                 }
             }
             boolean chinese = "zh_cn".equals(lang);
+            String glassName = chinese
+                    ? (sourceName.contains("机壳") ? sourceName.replace("机壳", "玻璃机壳") : "玻璃" + sourceName)
+                    : (sourceName.contains("Casing") ? sourceName.replace("Casing", "Glass Casing") : "Glass " + sourceName);
             obj.addProperty(base + "_glass_encased_pipe", chinese
-                    ? sourceName + "玻璃机壳包裹的流体管道"
-                    : sourceName + " Glass Encased Fluid Pipe");
+                    ? glassName + "包裹的流体管道"
+                    : glassName + " Encased Fluid Pipe");
             obj.addProperty(base + "_glass_encased_window_pipe", chinese
-                    ? sourceName + "玻璃机壳包裹的开窗流体管道"
-                    : sourceName + " Glass Encased Windowed Fluid Pipe");
+                    ? glassName + "包裹的玻璃流体管道"
+                    : glassName + " Encased Glass Fluid Pipe");
         }
         for (Block glass : DynamicCasings.SOURCE_IDS.keySet()) {
             ResourceLocation sourceId = DynamicCasings.sourceId(glass);

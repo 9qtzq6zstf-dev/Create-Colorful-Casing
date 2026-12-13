@@ -61,6 +61,9 @@ public final class CasingCT {
     /** 给套壳变体挂 Create 原版 CT 行为（casing + 侧面）。 */
     public static void registerEncasedAll() {
         for (var variant : com.gallium0202.createcolorfulcasing.registry.EncasedVariants.all()) {
+            if (com.gallium0202.createcolorfulcasing.registry.AddonKineticVariants.get(variant.block()) != null) {
+                continue;
+            }
             Block source = DynamicCasings.source(variant.glass());
             if (source == null) {
                 continue;
@@ -100,9 +103,8 @@ public final class CasingCT {
             }
             ResourceLocation key = BuiltInRegistries.BLOCK.getKey(variant.block());
             CreateClient.MODEL_SWAPPER.getCustomBlockModels().register(key,
-                    model -> new CTModel(model, behaviour));
+                    model -> new GlassCTModel(model, behaviour));
         }
-        GlassPipeModels.registerAll();
     }
 
     public static void register(Block glassBlock) {
@@ -137,7 +139,7 @@ public final class CasingCT {
                     return byFace.get(direction);
                 }
             };
-            return new CTModel(model, behaviour);
+            return new GlassCTModel(model, behaviour);
         });
     }
 }
