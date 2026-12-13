@@ -118,14 +118,22 @@ final class VisiblePipeModel extends BakedModelWrapper<BakedModel> {
         BlockState bare = bareState(state);
         Set<Direction> hidden = EnumSet.noneOf(Direction.class);
         var casing = ((EncasedBlock) state.getBlock()).getCasing();
+        GlassPipes.Variant self = GlassPipes.byBlock(state.getBlock());
         for (Direction direction : Direction.values()) {
             BlockPos neighbourPos = pos.relative(direction);
-            // 必须检查真实世界中的机壳；裸管视图只用于管道附件和连接判断。
-            if (world.getBlockState(neighbourPos).is(casing)) {
+            BlockState realNeighbour = world.getBlockState(neighbourPos);
+            // 对应普通玻璃机壳：隐藏这一面的外壳
+            if (realNeighbour.is(casing)) {
                 hidden.add(direction);
                 continue;
             }
             if (!isOpen(state, direction)) {
+                continue;
+            }
+            // 只有同种玻璃包壳管才允许隐除外壳；裸管、泵等不参与
+            boolean sameEncasedPipe = self != null
+                    && GlassPipes.byBlock(realNeighbour.getBlock()) == self;
+            if (!sameEncasedPipe) {
                 continue;
             }
             BlockState neighbour = view.getBlockState(neighbourPos);

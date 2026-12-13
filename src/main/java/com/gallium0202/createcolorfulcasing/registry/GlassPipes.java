@@ -83,6 +83,15 @@ public final class GlassPipes {
         return BY_GLASS.get(glass);
     }
 
+    public static Variant byBlock(Block block) {
+        for (Variant variant : VARIANTS) {
+            if (variant.normal() == block || variant.window() == block) {
+                return variant;
+            }
+        }
+        return null;
+    }
+
     /** 复用 Create 的 BE 与包壳注册表。 */
     public static void addToCreate(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
