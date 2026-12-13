@@ -14,10 +14,13 @@ public class GlassCasingItem extends BlockItem {
     public Component getName(ItemStack stack) {
         if (this.getBlock() instanceof GlassCasingBlock glass) {
             Component name = GlassCasingBlock.displayName(glass.sourceId());
-            return glass.style().clear()
-                    ? Component.translatable("block.create_colorful_casing.clear_prefix")
-                            .append(name)
-                    : name;
+            if (glass.style().clear()) {
+                String text = name.getString()
+                        .replace("玻璃机壳", "通透玻璃机壳")
+                        .replace("Glass Casing", "Clear Glass Casing");
+                return Component.literal(text);
+            }
+            return name;
         }
         return super.getName(stack);
     }

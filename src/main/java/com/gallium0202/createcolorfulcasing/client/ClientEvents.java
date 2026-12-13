@@ -27,9 +27,10 @@ public final class ClientEvents {
             }
             var source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.source(variant.glass());
             var label = CasingFaces.resolve(source).group(net.minecraft.core.Direction.UP);
+            var style = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.style(variant.glass());
             var shift = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
                     com.simibubi.create.foundation.block.connected.AllCTTypes.OMNIDIRECTIONAL,
-                    CasingSprites.plain(source, label), CasingSprites.connected(source, label));
+                    CasingSprites.plain(source, label, style), CasingSprites.connected(source, label, style));
             com.simibubi.create.CreateClient.CASING_CONNECTIVITY.make(variant.block(), shift,
                     (state, face) -> variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.GLASS_PIPE
                             ? state.getValue(com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock.AXIS) != face.getAxis()
@@ -44,10 +45,12 @@ public final class ClientEvents {
         for (var variant : com.gallium0202.createcolorfulcasing.registry.EncasedVariants.all()) {
             var block = variant.block();
             var source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.source(variant.glass());
+            var style = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.style(variant.glass());
+            var label = CasingFaces.resolve(source).group(net.minecraft.core.Direction.UP);
             var shift = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
                     com.simibubi.create.foundation.block.connected.AllCTTypes.OMNIDIRECTIONAL,
-                    CasingSprites.plain(source, CasingFaces.resolve(source).group(net.minecraft.core.Direction.UP)),
-                    CasingSprites.connected(source, CasingFaces.resolve(source).group(net.minecraft.core.Direction.UP)));
+                    CasingSprites.plain(source, label, style),
+                    CasingSprites.connected(source, label, style));
             com.simibubi.create.CreateClient.CASING_CONNECTIVITY.make(block, shift,
                     (state, face) -> com.gallium0202.createcolorfulcasing.registry.EncasedFaces.isFullFace(state, face));
             var sideV = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
