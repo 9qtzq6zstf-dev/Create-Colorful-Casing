@@ -25,6 +25,12 @@ public class CreateColorfulCasing {
                     com.gallium0202.createcolorfulcasing.registry.TabMarkerItem::new);
 
     public CreateColorfulCasing(IEventBus modEventBus) {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                com.gallium0202.createcolorfulcasing.registry.WeatheringCompat::tool);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                com.gallium0202.createcolorfulcasing.registry.WeatheringCompat::wax);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                com.gallium0202.createcolorfulcasing.registry.WeatheringCompat::verify);
         com.gallium0202.createcolorfulcasing.registry.AddonKineticVariants.TYPES.register(modEventBus);
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->
                 event.enqueueWork(com.gallium0202.createcolorfulcasing.registry.AddonKineticVariants::setup));
