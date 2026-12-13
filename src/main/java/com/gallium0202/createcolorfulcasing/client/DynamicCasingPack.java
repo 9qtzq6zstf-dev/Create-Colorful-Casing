@@ -405,9 +405,6 @@ public final class DynamicCasingPack {
             // 静态语言缺失时用空对象
         }
         for (var variant : com.gallium0202.createcolorfulcasing.registry.EncasingVariants.all()) {
-            if (!variant.pipe()) {
-                continue;
-            }
             ResourceLocation sourceId = DynamicCasings.sourceId(variant.glass());
             Block source = DynamicCasings.source(variant.glass());
             String sourceName = sourceId == null ? variant.path() : sourceId.toString();
@@ -418,17 +415,34 @@ public final class DynamicCasingPack {
                 }
             }
             boolean chinese = "zh_cn".equals(lang);
+            com.gallium0202.createcolorfulcasing.registry.CasingStyle style =
+                    DynamicCasings.style(variant.glass());
             String glassName = chinese
                     ? (sourceName.contains("机壳") ? sourceName.replace("机壳", "玻璃机壳") : "玻璃" + sourceName)
                     : (sourceName.contains("Casing") ? sourceName.replace("Casing", "Glass Casing") : "Glass " + sourceName);
+            if (style.clear()) {
+                if (chinese) {
+                    glassName = glassName.contains("玻璃机壳")
+                            ? glassName.replace("玻璃机壳", "通透玻璃机壳")
+                            : glassName.replace("玻璃", "通透玻璃");
+                } else {
+                    glassName = glassName.contains("Glass Casing")
+                            ? glassName.replace("Glass Casing", "Clear Glass Casing")
+                            : glassName.replace("Glass", "Clear Glass");
+                }
+            }
             boolean window = variant.kind()
                     == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.GLASS_PIPE;
-            String pipeName = localizedBlockName(variant.source(), lang,
-                    chinese ? (window ? "玻璃流体管道" : "流体管道")
-                            : (window ? "Glass Fluid Pipe" : "Fluid Pipe"));
+            String partName = localizedBlockName(variant.source(), lang,
+                    chinese ? (window ? "玻璃流体管道" : variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.SHAFT
+                            ? "传动杆" : variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.LARGE_COGWHEEL
+                            ? "大齿轮" : "齿轮")
+                            : (window ? "Glass Fluid Pipe" : variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.SHAFT
+                            ? "Shaft" : variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.LARGE_COGWHEEL
+                            ? "Large Cogwheel" : "Cogwheel"));
             obj.addProperty(variant.block().getDescriptionId(), chinese
-                    ? glassName + "包裹的" + pipeName
-                    : glassName + " Encased " + pipeName);
+                    ? glassName + "包裹的" + partName
+                    : glassName + " Encased " + partName);
         }
         for (Block glass : DynamicCasings.SOURCE_IDS.keySet()) {
             ResourceLocation sourceId = DynamicCasings.sourceId(glass);
