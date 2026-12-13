@@ -78,6 +78,18 @@ public final class DynamicDataPack {
             String name = BuiltInRegistries.BLOCK.getKey(glass).getPath();
             addLoot(resources, name, CreateColorfulCasing.MODID + ":" + name);
         }
+        // 让所有自动注册的玻璃机壳带 create:casing 标签，Jade 才会显示“机壳”。
+        StringBuilder values = new StringBuilder();
+        for (var glass : DynamicCasings.SOURCE_IDS.keySet()) {
+            if (values.length() > 0) {
+                values.append(",");
+            }
+            values.append('"').append(BuiltInRegistries.BLOCK.getKey(glass)).append('"');
+        }
+        String tag = "{\"values\":[" + values + "]}";
+        byte[] tagBytes = tag.getBytes(StandardCharsets.UTF_8);
+        resources.put(ResourceLocation.fromNamespaceAndPath("create", "tags/block/casing.json"), tagBytes);
+        resources.put(ResourceLocation.fromNamespaceAndPath("create", "tags/item/casing.json"), tagBytes);
         return resources;
     }
 
@@ -127,7 +139,8 @@ public final class DynamicDataPack {
 
         @Override
         public Set<String> getNamespaces(PackType type) {
-            return type == PackType.SERVER_DATA ? Set.of(CreateColorfulCasing.MODID) : Set.of();
+            return type == PackType.SERVER_DATA
+                    ? Set.of(CreateColorfulCasing.MODID, "create") : Set.of();
         }
 
         @Override
