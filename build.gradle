@@ -146,6 +146,7 @@ dependencies {
     localRuntime 'maven.modrinth:gears-n-kinetics:qr9hMBnj'
     localRuntime 'maven.modrinth:create-extra-casing:8w86yown'
     localRuntime 'maven.modrinth:create-colorful-pipes:UfbDsBTb'
+    localRuntime 'maven.modrinth:create-patina:wcD8ctMW'
     // Create 依赖
     implementation("com.simibubi.create:create-${minecraft_version}:${create_version}") {
         transitive = false

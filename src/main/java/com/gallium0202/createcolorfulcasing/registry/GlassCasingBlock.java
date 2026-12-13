@@ -8,16 +8,30 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.TransparentBlock;
 
 /** 玻璃机壳：继承原版玻璃行为，名字按源机壳翻译名派生。 */
-public class GlassCasingBlock extends TransparentBlock {
+public class GlassCasingBlock extends TransparentBlock implements WeatheringGlass {
     private final ResourceLocation sourceId;
 
     public GlassCasingBlock(Properties properties, ResourceLocation sourceId) {
-        super(properties);
+        super(properties.randomTicks());
         this.sourceId = sourceId;
     }
 
     public ResourceLocation sourceId() {
         return sourceId;
+    }
+
+    @Override
+    public boolean isRandomlyTicking(net.minecraft.world.level.block.state.BlockState state) {
+        // 方块状态在数据包加载前缓存此值；此时 Patina 的氧化映射尚不存在。
+        // 运行时由 changeOverTime 检查真实转换关系及配置。
+        return true;
+    }
+
+    @Override
+    protected void randomTick(net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos,
+            net.minecraft.util.RandomSource random) {
+        changeOverTime(state, level, pos, random);
     }
 
     @Override

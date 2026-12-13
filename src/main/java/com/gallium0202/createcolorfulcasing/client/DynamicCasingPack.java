@@ -398,12 +398,13 @@ public final class DynamicCasingPack {
         } catch (Exception ignored) {
             // 静态语言缺失时用空对象
         }
-        for (com.gallium0202.createcolorfulcasing.registry.GlassPipes.Variant variant
-                : com.gallium0202.createcolorfulcasing.registry.GlassPipes.all()) {
-            String base = "block.create_colorful_casing." + variant.name().replace('/', '.');
+        for (var variant : com.gallium0202.createcolorfulcasing.registry.EncasingVariants.all()) {
+            if (!variant.pipe()) {
+                continue;
+            }
             ResourceLocation sourceId = DynamicCasings.sourceId(variant.glass());
             Block source = DynamicCasings.source(variant.glass());
-            String sourceName = sourceId == null ? variant.name() : sourceId.toString();
+            String sourceName = sourceId == null ? variant.path() : sourceId.toString();
             if (sourceId != null && source != null) {
                 var sourceLang = DynamicCasings.readJson(sourceId.getNamespace(), "lang/" + lang + ".json");
                 if (sourceLang != null && sourceLang.has(source.getDescriptionId())) {
@@ -414,12 +415,14 @@ public final class DynamicCasingPack {
             String glassName = chinese
                     ? (sourceName.contains("机壳") ? sourceName.replace("机壳", "玻璃机壳") : "玻璃" + sourceName)
                     : (sourceName.contains("Casing") ? sourceName.replace("Casing", "Glass Casing") : "Glass " + sourceName);
-            obj.addProperty(base + "_glass_encased_pipe", chinese
-                    ? glassName + "包裹的流体管道"
-                    : glassName + " Encased Fluid Pipe");
-            obj.addProperty(base + "_glass_encased_window_pipe", chinese
-                    ? glassName + "包裹的玻璃流体管道"
-                    : glassName + " Encased Glass Fluid Pipe");
+            boolean window = variant.kind()
+                    == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.GLASS_PIPE;
+            String pipeName = localizedBlockName(variant.source(), lang,
+                    chinese ? (window ? "玻璃流体管道" : "流体管道")
+                            : (window ? "Glass Fluid Pipe" : "Fluid Pipe"));
+            obj.addProperty(variant.block().getDescriptionId(), chinese
+                    ? glassName + "包裹的" + pipeName
+                    : glassName + " Encased " + pipeName);
         }
         for (Block glass : DynamicCasings.SOURCE_IDS.keySet()) {
             ResourceLocation sourceId = DynamicCasings.sourceId(glass);
@@ -437,6 +440,15 @@ public final class DynamicCasingPack {
         return net.neoforged.fml.ModList.get().getModContainerById(namespace)
                 .map(container -> container.getModInfo().getDisplayName())
                 .orElse(namespace);
+    }
+
+    private static String localizedBlockName(Block block, String lang, String fallback) {
+        var id = BuiltInRegistries.BLOCK.getKey(block);
+        var translations = DynamicCasings.readJson(id.getNamespace(), "lang/" + lang + ".json");
+        if (translations != null && translations.has(block.getDescriptionId())) {
+            return translations.get(block.getDescriptionId()).getAsString();
+        }
+        return fallback;
     }
 
     private static void put(Map<ResourceLocation, byte[]> map, String path, String json) {

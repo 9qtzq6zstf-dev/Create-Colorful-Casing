@@ -124,10 +124,35 @@ public final class GlassPipes {
         }
     }
 
-    public static class GlassEncasedPipeBlock extends EncasedPipeBlock {
+    public static class GlassEncasedPipeBlock extends EncasedPipeBlock implements WeatheringGlass {
+        @Override
+        public net.minecraft.world.level.block.WeatheringCopper.WeatherState getAge() {
+            return WeatheringCompat.age(defaultBlockState());
+        }
+
+        @Override
+        public java.util.Optional<BlockState> getNext(BlockState state) {
+            return WeatheringCompat.transition(state, WeatheringCompat.Action.NEXT);
+        }
+
+        @Override
+        public void changeOverTime(BlockState state, net.minecraft.server.level.ServerLevel level,
+                BlockPos pos, net.minecraft.util.RandomSource random) {
+            WeatheringGlass.super.changeOverTime(state, level, pos, random);
+        }
+        @Override
+        public boolean isRandomlyTicking(BlockState state) {
+            return true;
+        }
+
+        @Override
+        protected void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,
+                net.minecraft.util.RandomSource random) {
+            changeOverTime(state, level, pos, random);
+        }
         public GlassEncasedPipeBlock(BlockBehaviour.Properties properties,
                                      java.util.function.Supplier<Block> casing) {
-            super(properties, casing);
+            super(properties.randomTicks(), casing);
         }
 
         @Override
@@ -152,12 +177,38 @@ public final class GlassPipes {
 
     }
 
-    public static class GlassEncasedWindowPipeBlock extends GlassFluidPipeBlock implements EncasedBlock {
+    public static class GlassEncasedWindowPipeBlock extends GlassFluidPipeBlock implements EncasedBlock, WeatheringGlass {
+        // Patina 通过 Mixin 给父类添加 PatinaBlock，必须显式覆盖，避免运行时默认方法冲突。
+        @Override
+        public net.minecraft.world.level.block.WeatheringCopper.WeatherState getAge() {
+            return WeatheringCompat.age(defaultBlockState());
+        }
+
+        @Override
+        public java.util.Optional<BlockState> getNext(BlockState state) {
+            return WeatheringCompat.transition(state, WeatheringCompat.Action.NEXT);
+        }
+
+        @Override
+        public void changeOverTime(BlockState state, net.minecraft.server.level.ServerLevel level,
+                BlockPos pos, net.minecraft.util.RandomSource random) {
+            WeatheringGlass.super.changeOverTime(state, level, pos, random);
+        }
+        @Override
+        public boolean isRandomlyTicking(BlockState state) {
+            return true;
+        }
+
+        @Override
+        protected void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,
+                net.minecraft.util.RandomSource random) {
+            changeOverTime(state, level, pos, random);
+        }
         private final java.util.function.Supplier<Block> casing;
 
         public GlassEncasedWindowPipeBlock(BlockBehaviour.Properties properties,
                                            java.util.function.Supplier<Block> casing) {
-            super(properties);
+            super(properties.randomTicks());
             this.casing = casing;
         }
 

@@ -106,6 +106,11 @@ public final class AddonPipeVariants {
             }
         }
         CreateColorfulCasing.LOGGER.info("[AddonPipeVariants] 注册 {} 个独立玻璃包壳管道", VARIANTS.size());
+        Map<String, Long> counts = VARIANTS.stream().collect(java.util.stream.Collectors.groupingBy(
+                v -> BuiltInRegistries.BLOCK.getKey(v.source()).getNamespace()
+                        + (v.window() ? ":glass_pipe" : ":pipe"),
+                java.util.TreeMap::new, java.util.stream.Collectors.counting()));
+        CreateColorfulCasing.LOGGER.info("[AddonPipeVariants] 按来源和类型统计: {}", counts);
     }
 
     public static void setup() {

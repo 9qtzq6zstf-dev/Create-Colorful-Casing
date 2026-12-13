@@ -2,7 +2,8 @@
   "required": true,
   "package": "com.gallium0202.createcolorfulcasing.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixins": ["PatinaClockMixin"],
+  "client": ["PatinaClockClientMixin"],
   "injectors": {
     "defaultRequire": 1
   },
