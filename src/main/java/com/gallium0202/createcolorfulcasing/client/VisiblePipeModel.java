@@ -9,6 +9,8 @@ import java.util.Set;
 
 import com.gallium0202.createcolorfulcasing.registry.GlassPipes;
 import com.simibubi.create.AllBlocks;
+import com.simibubi.create.AllPartialModels;
+import com.simibubi.create.content.fluids.FluidTransportBehaviour.AttachmentTypes;
 import com.simibubi.create.content.decoration.encasing.EncasedBlock;
 import com.simibubi.create.content.fluids.pipes.EncasedPipeBlock;
 import com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock;
@@ -30,7 +32,8 @@ import net.neoforged.neoforge.common.util.TriState;
 
 /** 外壳与裸管分别渲染，让原版裸管模型保留端环、接头和内部结构。 */
 final class VisiblePipeModel extends BakedModelWrapper<BakedModel> {
-    private record PipeData(BlockState state, BakedModel model, ModelData data) {
+    private record PipeData(BlockState state, BakedModel model, ModelData data,
+                            List<BakedModel> boundaryRims) {
     }
 
     private static final ModelProperty<PipeData> PIPE = new ModelProperty<>();
@@ -47,7 +50,7 @@ final class VisiblePipeModel extends BakedModelWrapper<BakedModel> {
         if (variant != null && (variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.PIPE
                 || variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.GLASS_PIPE)) {
             if (variant.source() instanceof GlassFluidPipeBlock) {
-                return com.gallium0202.createcolorfulcasing.registry.AddonKineticVariants.copyProperties(
+                return com.gallium0202.createcolorfulcasing.util.BlockStateProperties.copy(
                         state, variant.source().defaultBlockState());
             }
             return EncasedPipeBlock.transferSixWayProperties(state, variant.source().defaultBlockState());
@@ -89,6 +92,7 @@ final class VisiblePipeModel extends BakedModelWrapper<BakedModel> {
         BlockState actual = world.getBlockState(pos);
         BlockState bare = bareState(state);
         Set<Direction> hidden = EnumSet.noneOf(Direction.class);
+        List<BakedModel> boundaryRims = new ArrayList<>();
         var casing = ((EncasedBlock) state.getBlock()).getCasing();
         for (Direction direction : Direction.values()) {
             BlockPos neighbourPos = pos.relative(direction);
@@ -101,6 +105,17 @@ final class VisiblePipeModel extends BakedModelWrapper<BakedModel> {
             // 外壳是否相接与内部管道是否连通无关。原版、附属、普通及玻璃管统一判断。
             var neighbourVariant = com.gallium0202.createcolorfulcasing.registry.EncasingVariants
                     .get(realNeighbour.getBlock());
+            // Create 会省略同轴玻璃管之间的端环，但这里有有壳/无壳边界。
+            // 仅从包壳侧补一套 Create 标准端环，不改变邻居、流动或外壳接触面。
+            if (bare.getBlock() instanceof GlassFluidPipeBlock
+                    && realNeighbour.getBlock() instanceof GlassFluidPipeBlock
+                    && neighbourVariant == null
+                    && bare.getValue(GlassFluidPipeBlock.AXIS) == direction.getAxis()
+                    && realNeighbour.getValue(GlassFluidPipeBlock.AXIS) == direction.getAxis()) {
+                for (var partial : AttachmentTypes.RIM.partials) {
+                    boundaryRims.add(AllPartialModels.PIPE_ATTACHMENTS.get(partial).get(direction).get());
+                }
+            }
             if (neighbourVariant != null && neighbourVariant.pipe() && neighbourVariant.glass() == casing) {
                 hidden.add(direction);
             }
@@ -117,7 +132,7 @@ final class VisiblePipeModel extends BakedModelWrapper<BakedModel> {
                     bare.getBlock(), model.getClass().getName(), count);
         }
         return builder.with(HIDDEN_SHELL_FACES, Set.copyOf(hidden)).with(PIPE, new PipeData(bare, model,
-                pipeData));
+                pipeData, List.copyOf(boundaryRims)));
     }
 
     @Override
@@ -132,6 +147,11 @@ final class VisiblePipeModel extends BakedModelWrapper<BakedModel> {
         PipeData pipe = data.get(PIPE);
         if (pipe != null) {
             quads.addAll(pipe.model().getQuads(pipe.state(), side, random, pipe.data(), renderType));
+            for (BakedModel rim : pipe.boundaryRims()) {
+                if (renderType == null || rim.getRenderTypes(pipe.state(), random, pipe.data()).contains(renderType)) {
+                    quads.addAll(rim.getQuads(pipe.state(), side, random, pipe.data(), renderType));
+                }
+            }
         }
         return quads;
     }
@@ -139,9 +159,16 @@ final class VisiblePipeModel extends BakedModelWrapper<BakedModel> {
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) {
         PipeData pipe = data.get(PIPE);
-        return pipe == null ? super.getRenderTypes(state, random, data)
-                : ChunkRenderTypeSet.union(super.getRenderTypes(state, random, data),
-                        pipe.model().getRenderTypes(pipe.state(), random, pipe.data()));
+        if (pipe == null) {
+            return super.getRenderTypes(state, random, data);
+        }
+        List<ChunkRenderTypeSet> types = new ArrayList<>();
+        types.add(super.getRenderTypes(state, random, data));
+        types.add(pipe.model().getRenderTypes(pipe.state(), random, pipe.data()));
+        for (BakedModel rim : pipe.boundaryRims()) {
+            types.add(rim.getRenderTypes(pipe.state(), random, pipe.data()));
+        }
+        return ChunkRenderTypeSet.union(types);
     }
 
     @Override

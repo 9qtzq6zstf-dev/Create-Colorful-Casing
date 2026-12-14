@@ -52,6 +52,13 @@ base {
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// Keep the existing full-addon environment as the default; isolate smaller test worlds.
+def devProfile = providers.gradleProperty('devProfile').getOrElse('all')
+if (!(devProfile in ['minimal', 'patina', 'all'])) {
+    throw new GradleException("Unknown devProfile '${devProfile}'; use minimal, patina or all")
+}
+def devDebug = providers.gradleProperty('devDebug').getOrElse('false').toBoolean()
+
 neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
@@ -101,17 +108,11 @@ neoForge {
 
         // applies to all the run configs above
         configureEach {
-            // Recommended logging data for a userdev environment
-            // The markers can be added/remove as needed separated by commas.
-            // "SCAN": For mods scan.
-            // "REGISTRIES": For firing of registry events.
-            // "REGISTRYDUMP": For getting the contents of all registries.
-            systemProperty 'forge.logging.markers', 'REGISTRIES'
-
-            // Recommended logging level for the console
-            // You can set various levels here.
-            // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
-            logLevel = org.slf4j.event.Level.DEBUG
+            gameDirectory = project.file(devProfile == 'all' ? 'run' : "run-${devProfile}")
+            if (devDebug) {
+                systemProperty 'forge.logging.markers', 'REGISTRIES'
+            }
+            logLevel = devDebug ? org.slf4j.event.Level.DEBUG : org.slf4j.event.Level.INFO
         }
     }
 
@@ -136,17 +137,23 @@ configurations {
 dependencies {
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+    compileOnly 'maven.modrinth:jade:j3kLnyzH'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    // 仅用于开发时查看方块信息，不作为发布模组的必需依赖。
-    localRuntime 'maven.modrinth:jade:j3kLnyzH'
-    localRuntime 'maven.modrinth:create-more-cogwheels:ZMoXjT44'
-    localRuntime 'maven.modrinth:architectury-api:xGfBrBzj'
-    localRuntime 'maven.modrinth:create-creative-cogwheels:ZVbK9frN'
-    localRuntime 'maven.modrinth:brass-cogwheels:XHlTdOFc'
-    localRuntime 'maven.modrinth:gears-n-kinetics:qr9hMBnj'
-    localRuntime 'maven.modrinth:create-extra-casing:8w86yown'
-    localRuntime 'maven.modrinth:create-colorful-pipes:UfbDsBTb'
-    localRuntime 'maven.modrinth:create-patina:wcD8ctMW'
+    // Optional development dependencies, never bundled into the release jar.
+    if (devProfile != 'minimal') {
+        localRuntime 'maven.modrinth:jade:j3kLnyzH'
+        localRuntime 'maven.modrinth:create-patina:wcD8ctMW'
+    }
+    if (devProfile == 'all') {
+        localRuntime 'maven.modrinth:create-more-cogwheels:ZMoXjT44'
+        localRuntime 'maven.modrinth:architectury-api:xGfBrBzj'
+        localRuntime 'maven.modrinth:create-creative-cogwheels:ZVbK9frN'
+        localRuntime 'maven.modrinth:brass-cogwheels:XHlTdOFc'
+        localRuntime 'maven.modrinth:gears-n-kinetics:qr9hMBnj'
+        localRuntime 'maven.modrinth:create-extra-casing:8w86yown'
+        localRuntime 'maven.modrinth:create-colorful-pipes:UfbDsBTb'
+    }
     // Create 依赖
     implementation("com.simibubi.create:create-${minecraft_version}:${create_version}") {
         transitive = false

@@ -10,7 +10,8 @@ import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.decoration.encasing.EncasableBlock;
 import com.simibubi.create.content.decoration.encasing.EncasedBlock;
 import com.simibubi.create.content.decoration.encasing.EncasingRegistry;
-import com.simibubi.create.content.fluids.FluidTransportBehaviour;
+import com.gallium0202.createcolorfulcasing.util.BlockStateProperties;
+import com.gallium0202.createcolorfulcasing.util.PipeStateUpdates;
 import com.simibubi.create.content.fluids.pipes.EncasedPipeBlock;
 import com.simibubi.create.content.fluids.pipes.FluidPipeBlock;
 import com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock;
@@ -132,22 +133,20 @@ public final class AddonPipeVariants {
         }
         var level = event.getLevel();
         var state = level.getBlockState(event.getPos());
-        for (var variant : VARIANTS) {
-            if (variant.source() != state.getBlock() || variant.glass() != glass) {
-                continue;
-            }
+        var kind = state.getBlock() instanceof GlassFluidPipeBlock
+                ? EncasingVariants.Kind.GLASS_PIPE : EncasingVariants.Kind.PIPE;
+        var variant = EncasingVariants.find(state.getBlock(), glass, kind);
+        if (variant != null && SOURCES.containsKey(variant.block())) {
             if (!level.isClientSide) {
-                if (variant.window()) {
-                    FluidTransportBehaviour.cacheFlows(level, event.getPos());
-                    level.setBlockAndUpdate(event.getPos(), AddonKineticVariants.copyProperties(
+                if (kind == EncasingVariants.Kind.GLASS_PIPE) {
+                    PipeStateUpdates.replace(level, event.getPos(), () -> BlockStateProperties.copy(
                             state, variant.block().defaultBlockState()));
-                    FluidTransportBehaviour.loadFlows(level, event.getPos());
                 } else {
-                ((EncasedBlock) variant.block()).handleEncasing(state, level, event.getPos(),
-                        event.getItemStack(), event.getPlayer(), event.getHand(),
-                        new net.minecraft.world.phys.BlockHitResult(event.getUseOnContext().getClickLocation(),
-                                event.getUseOnContext().getClickedFace(), event.getPos(),
-                                event.getUseOnContext().isInside()));
+                    ((EncasedBlock) variant.block()).handleEncasing(state, level, event.getPos(),
+                            event.getItemStack(), event.getPlayer(), event.getHand(),
+                            new net.minecraft.world.phys.BlockHitResult(event.getUseOnContext().getClickLocation(),
+                                    event.getUseOnContext().getClickedFace(), event.getPos(),
+                                    event.getUseOnContext().isInside()));
                 }
                 ((EncasableBlock) AllBlocks.FLUID_PIPE.get()).playEncaseSound(level, event.getPos());
             }
@@ -169,10 +168,8 @@ public final class AddonPipeVariants {
         public InteractionResult onWrenched(BlockState state, UseOnContext context) {
             var level = context.getLevel();
             if (!level.isClientSide) {
-                FluidTransportBehaviour.cacheFlows(level, context.getClickedPos());
-                level.setBlockAndUpdate(context.getClickedPos(),
-                        AddonKineticVariants.copyProperties(state, source.defaultBlockState()));
-                FluidTransportBehaviour.loadFlows(level, context.getClickedPos());
+                PipeStateUpdates.replace(level, context.getClickedPos(),
+                        () -> BlockStateProperties.copy(state, source.defaultBlockState()));
             }
             return InteractionResult.SUCCESS;
         }
@@ -181,7 +178,7 @@ public final class AddonPipeVariants {
         public net.minecraft.world.item.ItemStack getCloneItemStack(BlockState state,
                 net.minecraft.world.phys.HitResult hit, net.minecraft.world.level.LevelReader level,
                 net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player) {
-            return source.getCloneItemStack(AddonKineticVariants.copyProperties(state, source.defaultBlockState()),
+            return source.getCloneItemStack(BlockStateProperties.copy(state, source.defaultBlockState()),
                     hit, level, pos, player);
         }
 
@@ -189,7 +186,7 @@ public final class AddonPipeVariants {
         public com.simibubi.create.content.schematics.requirement.ItemRequirement getRequiredItems(
                 BlockState state, net.minecraft.world.level.block.entity.BlockEntity be) {
             return com.simibubi.create.content.schematics.requirement.ItemRequirement.of(
-                    AddonKineticVariants.copyProperties(state, source.defaultBlockState()), be);
+                    BlockStateProperties.copy(state, source.defaultBlockState()), be);
         }
     }
 
@@ -206,11 +203,9 @@ public final class AddonPipeVariants {
             var level = context.getLevel();
             if (!level.isClientSide) {
                 var pos = context.getClickedPos();
-                FluidTransportBehaviour.cacheFlows(level, pos);
-                level.setBlockAndUpdate(pos, source.updateBlockState(
+                PipeStateUpdates.replace(level, pos, () -> source.updateBlockState(
                         transferSixWayProperties(state, source.defaultBlockState()),
                         context.getClickedFace(), null, level, pos));
-                FluidTransportBehaviour.loadFlows(level, pos);
             }
             return InteractionResult.SUCCESS;
         }

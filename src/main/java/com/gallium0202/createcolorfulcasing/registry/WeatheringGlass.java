@@ -22,17 +22,17 @@ public interface WeatheringGlass extends WeatheringCopper {
 
     @Override
     default void changeOverTime(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (getNext(state).isEmpty() || !WeatheringCompat.naturalEnabled() || random.nextFloat() >= 0.05688889f) {
+        if (getNext(state).isEmpty()
+                || !com.gallium0202.createcolorfulcasing.compat.patina.PatinaConfigCompat.naturalEnabled()
+                || random.nextFloat() >= 0.05688889f) {
             return;
         }
         getNextState(state, level, pos, random).ifPresent(target -> {
             var variant = EncasingVariants.get(state.getBlock());
             if (variant != null && variant.pipe()) {
-                com.simibubi.create.content.fluids.FluidTransportBehaviour.cacheFlows(level, pos);
-            }
-            level.setBlockAndUpdate(pos, target);
-            if (variant != null && variant.pipe()) {
-                com.simibubi.create.content.fluids.FluidTransportBehaviour.loadFlows(level, pos);
+                com.gallium0202.createcolorfulcasing.util.PipeStateUpdates.replace(level, pos, target);
+            } else {
+                level.setBlockAndUpdate(pos, target);
             }
         });
     }

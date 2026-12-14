@@ -92,7 +92,7 @@ public final class WeatheringCompat {
                 net.minecraft.world.level.gameevent.GameEvent.Context.of(player, target));
     }
 
-    private static Optional<Block> transform(Block source, Action action) {
+    public static Optional<Block> transform(Block source, Action action) {
         return switch (action) {
             case NEXT -> WeatheringCopper.getNext(source);
             case PREVIOUS -> WeatheringCopper.getPrevious(source);
@@ -108,6 +108,10 @@ public final class WeatheringCompat {
     /** 优先操作外层机壳；无可用机壳转换时操作内部来源。目标必须已注册。 */
     public static Optional<BlockState> transition(BlockState state, Action action) {
         return transition(state, action, true);
+    }
+
+    public static Optional<BlockState> transitionCasing(BlockState state, Action action) {
+        return transition(state, action, false);
     }
 
     private static Optional<BlockState> transition(BlockState state, Action action, boolean includePipe) {
@@ -128,12 +132,14 @@ public final class WeatheringCompat {
                     .findFirst().orElse(null);
             if (glass != null) {
                 if (variant == null) {
-                    return Optional.of(AddonKineticVariants.copyProperties(state, glass.defaultBlockState()));
+                    return Optional.of(com.gallium0202.createcolorfulcasing.util.BlockStateProperties.copy(
+                            state, glass.defaultBlockState()));
                 }
                 var target = EncasingVariants.all().stream().filter(v -> v.source() == variant.source()
                         && v.kind() == variant.kind() && v.glass() == glass).findFirst();
                 if (target.isPresent()) {
-                    return Optional.of(AddonKineticVariants.copyProperties(state, target.get().block().defaultBlockState()));
+                    return Optional.of(com.gallium0202.createcolorfulcasing.util.BlockStateProperties.copy(
+                            state, target.get().block().defaultBlockState()));
                 }
             }
         }
@@ -142,7 +148,8 @@ public final class WeatheringCompat {
             if (sourceTarget.isPresent()) {
                 return EncasingVariants.all().stream().filter(v -> v.source() == sourceTarget.get()
                         && v.kind() == variant.kind() && v.glass() == variant.glass()).findFirst()
-                        .map(v -> AddonKineticVariants.copyProperties(state, v.block().defaultBlockState()));
+                        .map(v -> com.gallium0202.createcolorfulcasing.util.BlockStateProperties.copy(
+                                state, v.block().defaultBlockState()));
             }
         }
         return Optional.empty();

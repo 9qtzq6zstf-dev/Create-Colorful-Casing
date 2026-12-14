@@ -58,6 +58,38 @@ Config files are located in `config/create_colorful_casing/`:
 
 The output jar is `build/libs/create_colorful_casing-<version>.jar`.
 
+Development runs support `-PdevProfile=minimal|patina|all` (default: `all`), with separate runtime
+directories. Registration-path unit tests run during the build; game interactions still require
+regression checks. See [Development and testing](docs/testing.md) for commands and the checklist.
+
+## Independent addon glass encasing (experimental)
+
+Standard addon encasing relationships are discovered through Create's `EncasingRegistry`.
+This mod registers its own independent glass variants for fluid pipes, cogwheels and shafts;
+it does not store glass-appearance NBT on addon blocks. Kinetics match the exact source component
+and casing relationship. Pipes with a supported standard relationship accept discovered glass casings.
+Right-click a supported pipe with a glass casing to encase it; encased pipes are not listed in the creative tab.
+
+Unwrapping, drops, pick block and schematic requirements refer to source components. Internal models
+come from the source pipe/component. Variants use standard Create fluid/kinetic behavior and do not
+guarantee addon-specific speed, stress, transport or special connection rules. Addon kinetics use a
+fallback block-entity renderer without a dedicated Flywheel visual. Legacy experimental appearance
+data is not migrated; unwrap the original addon block and reapply a glass casing.
+
+Glass casings and encased pipes read source NeoForge weathering/waxing data maps for natural
+weathering, honeycomb waxing and axe scraping/unwaxing. Actions prioritize the outer casing and
+fall back to the internal pipe when no outer transition is available. Shared connection, axis,
+ALT and waterlogged properties are copied to registered targets. Natural weathering respects
+Patina 1.1.2's random-weathering setting.
+
+Optional Patina 1.1.2 clock support advances the outer stage on a short click and reuses the native
+stage/wax selection screen on a long hold, preserving internal pipe sources and native network
+permission/distance checks. Washing, filling, sandpaper recipes and other bulk-selection tools
+are not integrated. With Jade and Patina installed, independent glass-encased pipes display separate
+source-pipe and source-casing weathering/wax states. Sources without Patina's state interface do not
+receive a guessed state. See [encasing rules](docs/unified-encasing.md) for implementation boundaries
+and [the test checklist](docs/testing.md) for validation scope.
+
 ## Registry IDs and existing worlds
 
 Generated IDs include the source namespace: `create:andesite_casing` becomes

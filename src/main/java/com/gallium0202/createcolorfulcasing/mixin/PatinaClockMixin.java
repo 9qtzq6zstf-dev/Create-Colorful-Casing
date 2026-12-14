@@ -1,6 +1,6 @@
 package com.gallium0202.createcolorfulcasing.mixin;
 
-import com.gallium0202.createcolorfulcasing.registry.WeatheringCompat;
+import com.gallium0202.createcolorfulcasing.compat.patina.PatinaClockCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -18,15 +18,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class PatinaClockMixin {
     @Inject(method = {"canInteractWith", "canAdjustState"}, at = @At("HEAD"), cancellable = true)
     private static void acceptsGlass(BlockState state, CallbackInfoReturnable<Boolean> cir) {
-        if (WeatheringCompat.clockSource(state) != null) {
+        if (PatinaClockCompat.clockSource(state) != null) {
             cir.setReturnValue(true);
         }
     }
 
     @Inject(method = "applyShortAction", at = @At("HEAD"), cancellable = true)
     private static void shortAction(ServerPlayer player, BlockPos pos, ItemStack clock, CallbackInfo ci) {
-        if (WeatheringCompat.clockSource(player.level().getBlockState(pos)) != null) {
-            WeatheringCompat.applyClock(player, pos, clock, -1, 0);
+        if (PatinaClockCompat.clockSource(player.level().getBlockState(pos)) != null) {
+            PatinaClockCompat.applyClock(player, pos, clock, -1, 0);
             ci.cancel();
         }
     }
@@ -34,8 +34,8 @@ public abstract class PatinaClockMixin {
     @Inject(method = "applySelectedState", at = @At("HEAD"), cancellable = true)
     private static void selectedAction(ServerPlayer player, BlockPos pos, ItemStack clock,
             int row, int value, CallbackInfo ci) {
-        if (WeatheringCompat.clockSource(player.level().getBlockState(pos)) != null) {
-            WeatheringCompat.applyClock(player, pos, clock, row, value);
+        if (PatinaClockCompat.clockSource(player.level().getBlockState(pos)) != null) {
+            PatinaClockCompat.applyClock(player, pos, clock, row, value);
             ci.cancel();
         }
     }

@@ -1,6 +1,6 @@
 package com.gallium0202.createcolorfulcasing.mixin;
 
-import com.gallium0202.createcolorfulcasing.registry.WeatheringCompat;
+import com.gallium0202.createcolorfulcasing.compat.patina.PatinaClockCompat;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,7 +15,7 @@ public abstract class PatinaClockClientMixin {
     @Redirect(method = "onClientTick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/state/BlockState;getBlock()Lnet/minecraft/world/level/block/Block;"))
     private static Block glassSource(BlockState state) {
-        Block source = WeatheringCompat.clockSource(state);
+        Block source = PatinaClockCompat.clockSource(state);
         return source == null ? state.getBlock() : source;
     }
 }

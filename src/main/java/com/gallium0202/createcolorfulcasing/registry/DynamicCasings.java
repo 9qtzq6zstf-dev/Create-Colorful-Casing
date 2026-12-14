@@ -64,6 +64,14 @@ public final class DynamicCasings {
         return STYLES.getOrDefault(glassBlock, CasingStyle.NORMAL);
     }
 
+    public static Block glassForSource(Block source) {
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(source);
+        return SOURCE_IDS.entrySet().stream()
+                .filter(entry -> entry.getValue().equals(id))
+                .filter(entry -> style(entry.getKey()) == CasingStyle.NORMAL)
+                .map(Map.Entry::getKey).findFirst().orElse(null);
+    }
+
     /** 源方块存在且未被显式隐藏。 */
     public static boolean isActive(Block glassBlock) {
         Block source = source(glassBlock);

@@ -58,9 +58,10 @@
 
 构建产物位于 `build/libs/create_colorful_casing-<version>.jar`。
 
-## 注册 ID 与旧存档
+开发运行支持 `-PdevProfile=minimal|patina|all`（默认 `all`），各组合使用独立运行目录。
+JUnit 注册路径测试随构建执行；游戏交互仍需回归验证。命令与清单见 [开发与测试](docs/testing.md)。
 
-### 附属独立玻璃套壳（实验性）
+## 附属独立玻璃套壳（实验性）
 
 氧化兼容：玻璃机壳及玻璃包壳管道读取来源的 NeoForge 氧化/涂蜡数据映射，
 自然氧化、蜂脾涂蜡、斧头除蜡和刮除氧化层会切换到对应已注册玻璃变体。
@@ -68,6 +69,8 @@
 自然氧化遵守 Patina 1.1.2 的随机氧化配置，管道转换保留连接/轴向/ALT/含水属性。
 可选兼容 Patina 1.1.2 铜锈时钟：短按推进外层机壳氧化阶段，长按复用原生阶段/涂蜡选择界面；
 时钟仅调整外层机壳，保留内部管道来源，沿用原生网络权限及距离检查。
+同时安装 Jade 与 Patina 时，独立玻璃包壳管道会分别显示来源管道、来源机壳的氧化/涂蜡状态；
+不支持 Patina 状态接口的来源不显示猜测值。
 暂未接入 Patina 的水洗、注液、砂纸等加工配方及批量选择工具。
 
 原版与附属变体现在通过 `EncasingVariants` 统一创建并维护来源目录；管道资源、
@@ -82,11 +85,9 @@
 独立变体使用标准 Create 流体/动力行为，不保证保留附属专属限速、负载、传输或特殊连接规则。
 当前动力变体使用普通方块实体渲染后备路径，尚未提供专用 Flywheel visual；特殊内部模型仍需实测。
 旧实验外观数据不会自动转换，原附属方块保持原样，可拆壳后重新使用玻璃机壳。
-之前的 34/34、101/101 外观 NBT 检查属于已移除方案，不能作为独立变体的验证结果。
+没有标准套壳关系的部件不会强行注册玻璃变体。
 
-开发运行依赖包含 More Cogwheels、Architectury、Creative Cogwheels、Brass Cogwheels、
-Gears n' Kinetics、Colorful Pipes 和 Extra Casing。后两者中的部分模型/配方及 Gears n' Kinetics
-部分模型存在已观察到的加载问题。没有标准套壳关系的部件不会强行注册玻璃变体。
+## 注册 ID 与旧存档
 
 动态方块和物品的 ID 使用完整来源生成，例如 `create:andesite_casing` 对应
 `create_colorful_casing:create/andesite_glass_casing`，不随扫描顺序或其他模组的同名机壳变化。
