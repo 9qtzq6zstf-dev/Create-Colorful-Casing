@@ -14,19 +14,35 @@ public final class CasingSprites {
     }
 
     public static ResourceLocation plain(Block source, String label) {
-        return id(source, label + "_glass");
+        return plain(source, label, com.gallium0202.createcolorfulcasing.registry.CasingStyle.NORMAL);
+    }
+
+    public static ResourceLocation plain(Block source, String label,
+                                         com.gallium0202.createcolorfulcasing.registry.CasingStyle style) {
+        return id(source, label + "_" + style.prefix() + "glass");
     }
 
     public static ResourceLocation connected(Block source, String label) {
-        return id(source, label + "_glass_connected");
+        return connected(source, label,
+                com.gallium0202.createcolorfulcasing.registry.CasingStyle.NORMAL);
     }
 
+    public static ResourceLocation connected(Block source, String label,
+                                              com.gallium0202.createcolorfulcasing.registry.CasingStyle style) {
+        return id(source, label + "_" + style.prefix() + "glass_connected");
+    }
+
+    /** 套壳齿轮侧面直接使用来源机壳 encased_cogwheel_side 原素材，不再叠蒙版。 */
     public static ResourceLocation encasedSide(Block source) {
-        return id(source, "encased_side_glass");
+        ResourceLocation id = EncasedTextures.side(source, false);
+        return id != null ? id : ResourceLocation.fromNamespaceAndPath("create",
+                "block/encased_cogwheel_side");
     }
 
     public static ResourceLocation encasedSideConnected(Block source) {
-        return id(source, "encased_side_glass_connected");
+        ResourceLocation id = EncasedTextures.side(source, true);
+        return id != null ? id : ResourceLocation.fromNamespaceAndPath("create",
+                "block/encased_cogwheel_side_connected");
     }
 
     private static ResourceLocation id(Block source, String suffix) {

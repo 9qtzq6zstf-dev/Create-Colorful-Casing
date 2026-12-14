@@ -1,23 +1,44 @@
 package com.gallium0202.createcolorfulcasing.registry;
 
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
+
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.TransparentBlock;
 
 /** 玻璃机壳：继承原版玻璃行为，名字按源机壳翻译名派生。 */
-public class GlassCasingBlock extends TransparentBlock implements WeatheringGlass {
+public class GlassCasingBlock extends TransparentBlock implements WeatheringGlass, IWrenchable {
     private final ResourceLocation sourceId;
+    private final CasingStyle style;
 
     public GlassCasingBlock(Properties properties, ResourceLocation sourceId) {
+        this(properties, sourceId, CasingStyle.NORMAL);
+    }
+
+    public GlassCasingBlock(Properties properties, ResourceLocation sourceId, CasingStyle style) {
         super(properties.randomTicks());
         this.sourceId = sourceId;
+        this.style = style;
+    }
+
+    /** 与 Create 普通机壳一致：普通扳手不处理，潜行扳手走默认拆除。 */
+    @Override
+    public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        return InteractionResult.FAIL;
     }
 
     public ResourceLocation sourceId() {
         return sourceId;
+    }
+
+    public CasingStyle style() {
+        return style;
     }
 
     @Override
@@ -62,7 +83,14 @@ public class GlassCasingBlock extends TransparentBlock implements WeatheringGlas
 
     @Override
     public MutableComponent getName() {
-        return displayName(sourceId);
+        MutableComponent name = displayName(sourceId);
+        if (style.clear()) {
+            String text = name.getString()
+                    .replace("玻璃机壳", "通透玻璃机壳")
+                    .replace("Glass Casing", "Clear Glass Casing");
+            return Component.literal(text);
+        }
+        return name;
     }
 
     public static MutableComponent displayName(ResourceLocation sourceId) {

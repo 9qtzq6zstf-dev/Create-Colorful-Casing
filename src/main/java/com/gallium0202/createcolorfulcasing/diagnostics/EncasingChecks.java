@@ -62,7 +62,8 @@ public final class EncasingChecks {
         }
         for (var glass : DynamicCasings.SOURCE_IDS.keySet()) {
             Block source = DynamicCasings.source(glass);
-            if (source != null && DynamicCasings.glassForSource(source) != glass) {
+            if (source != null && DynamicCasings.glassForSource(source) != glass
+                    && DynamicCasings.style(glass) == com.gallium0202.createcolorfulcasing.registry.CasingStyle.NORMAL) {
                 failures++;
             }
         }

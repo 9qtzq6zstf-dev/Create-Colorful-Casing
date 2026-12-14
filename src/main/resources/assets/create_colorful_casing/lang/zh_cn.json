@@ -1,5 +1,5 @@
 {
   "itemGroup.create_colorful_casing.glass_casings": "玻璃机壳",
-  "config.jade.plugin_create_colorful_casing.pipe_weathering": "玻璃包壳管道氧化状态",
-  "block.create_colorful_casing.glass_casing.name": "玻璃%s"
+  "block.create_colorful_casing.glass_casing.name": "玻璃%s",
+  "block.create_colorful_casing.clear_prefix": "通透"
 }

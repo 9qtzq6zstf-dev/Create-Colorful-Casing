@@ -1,5 +1,5 @@
 {
   "itemGroup.create_colorful_casing.glass_casings": "Glass Casings",
-  "config.jade.plugin_create_colorful_casing.pipe_weathering": "Glass Encased Pipe Weathering",
-  "block.create_colorful_casing.glass_casing.name": "Glass %s"
+  "block.create_colorful_casing.glass_casing.name": "Glass %s",
+  "block.create_colorful_casing.clear_prefix": "Clear "
 }

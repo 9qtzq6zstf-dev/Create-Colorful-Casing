@@ -52,8 +52,11 @@ public final class CasingCT {
             }
             CasingFaces faces = CasingFaces.resolve(source);
             String label = faces.group(Direction.UP);
+            com.gallium0202.createcolorfulcasing.registry.CasingStyle style =
+                    DynamicCasings.style(glassBlock);
             CTSpriteShiftEntry shift = CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL,
-                    CasingSprites.plain(source, label), CasingSprites.connected(source, label));
+                    CasingSprites.plain(source, label, style),
+                    CasingSprites.connected(source, label, style));
             connectivity.makeCasing(glassBlock, shift);
         }
     }
@@ -70,8 +73,11 @@ public final class CasingCT {
             }
             CasingFaces faces = CasingFaces.resolve(source);
             String label = faces.group(Direction.UP);
+            com.gallium0202.createcolorfulcasing.registry.CasingStyle style =
+                    DynamicCasings.style(variant.glass());
             CTSpriteShiftEntry casingShift = CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL,
-                    CasingSprites.plain(source, label), CasingSprites.connected(source, label));
+                    CasingSprites.plain(source, label, style),
+                    CasingSprites.connected(source, label, style));
             CTSpriteShiftEntry sideV = CTSpriteShifter.getCT(AllCTTypes.VERTICAL,
                     CasingSprites.encasedSide(source), CasingSprites.encasedSideConnected(source));
             CTSpriteShiftEntry sideH = CTSpriteShifter.getCT(AllCTTypes.HORIZONTAL,
@@ -113,6 +119,8 @@ public final class CasingCT {
             return;
         }
         ResourceLocation key = BuiltInRegistries.BLOCK.getKey(glassBlock);
+        com.gallium0202.createcolorfulcasing.registry.CasingStyle style =
+                DynamicCasings.style(glassBlock);
         CreateClient.MODEL_SWAPPER.getCustomBlockModels().register(key, model -> {
             // 延迟到烘焙阶段：此时源方块一定已注册
             Block source = DynamicCasings.source(glassBlock);
@@ -126,8 +134,8 @@ public final class CasingCT {
                 String label = faces.group(dir);
                 byFace.put(dir, byLabel.computeIfAbsent(label,
                         l -> CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL,
-                                CasingSprites.plain(source, l),
-                                CasingSprites.connected(source, l))));
+                                CasingSprites.plain(source, l, style),
+                                CasingSprites.connected(source, l, style))));
             }
             // 复用 Create 的 EncasedCTBehaviour：连接判断走 CasingConnectivity，
             // 而不是 Base 默认的“只连相同方块”

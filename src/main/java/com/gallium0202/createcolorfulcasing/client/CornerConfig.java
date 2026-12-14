@@ -152,6 +152,9 @@ public final class CornerConfig {
     }
 
     private static void appendCasing(StringBuilder out, Block glass) {
+        if (DynamicCasings.style(glass).clear()) {
+            return;
+        }
         Block source = DynamicCasings.source(glass);
         if (source == null) {
             return;
