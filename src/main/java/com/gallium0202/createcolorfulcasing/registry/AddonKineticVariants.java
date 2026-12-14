@@ -31,7 +31,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.Property;
+import com.gallium0202.createcolorfulcasing.util.BlockStateProperties;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -129,23 +129,10 @@ public final class AddonKineticVariants {
         }
     }
 
-    public static BlockState copyProperties(BlockState from, BlockState to) {
-        for (Property<?> property : from.getProperties()) {
-            if (to.hasProperty(property)) {
-                to = copyProperty(from, to, property);
-            }
-        }
-        return to;
-    }
-
-    private static <T extends Comparable<T>> BlockState copyProperty(BlockState from, BlockState to, Property<T> property) {
-        return to.setValue(property, from.getValue(property));
-    }
-
     private static InteractionResult remove(BlockState state, UseOnContext context) {
         if (!context.getLevel().isClientSide) {
             KineticBlockEntity.switchToBlockState(context.getLevel(), context.getClickedPos(),
-                    copyProperties(state, get(state.getBlock()).source().defaultBlockState()));
+                    BlockStateProperties.copy(state, get(state.getBlock()).source().defaultBlockState()));
         }
         return InteractionResult.SUCCESS;
     }

@@ -27,6 +27,8 @@ public final class EncasingVariants {
     private static boolean registered;
     private static List<Variant> variants = List.of();
     private static final java.util.Map<Block, Variant> BY_BLOCK = new java.util.IdentityHashMap<>();
+    private record Key(Block source, Block glass, Kind kind) {}
+    private static final java.util.Map<Key, Variant> BY_COMPONENTS = new java.util.HashMap<>();
 
     private EncasingVariants() {
     }
@@ -68,11 +70,21 @@ public final class EncasingVariants {
             catalog.add(new Variant(source, kinetic.glass(), kinetic.block(), Kind.valueOf(kinetic.kind().name())));
         }
         variants = List.copyOf(catalog);
-        variants.forEach(v -> BY_BLOCK.put(v.block(), v));
+        variants.forEach(v -> {
+            BY_BLOCK.put(v.block(), v);
+            if (BY_COMPONENTS.putIfAbsent(new Key(v.source(), v.glass(), v.kind()), v) != null) {
+                throw new IllegalStateException("Duplicate encasing variant: " + v);
+            }
+        });
         DynamicCasings.registerLegacyAliasesForBlocks();
     }
 
     public static Variant get(Block block) {
         return BY_BLOCK.get(block);
+    }
+
+    /** 来源、机壳和类型必须精确匹配；不存在时返回 null。 */
+    public static Variant find(Block source, Block glass, Kind kind) {
+        return BY_COMPONENTS.get(new Key(source, glass, kind));
     }
 }

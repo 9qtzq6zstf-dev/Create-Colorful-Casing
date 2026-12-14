@@ -1,7 +1,6 @@
 package com.gallium0202.createcolorfulcasing.registry;
 
 import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.fluids.FluidTransportBehaviour;
 import com.simibubi.create.content.decoration.encasing.EncasableBlock;
 import com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock;
 
@@ -39,16 +38,14 @@ public final class GlassPipeEncaseHandler {
 
         if (target.getBlock() == AllBlocks.GLASS_FLUID_PIPE.get()) {
             if (!level.isClientSide) {
-                FluidTransportBehaviour.cacheFlows(level, event.getPos());
-                BlockState newState = variant.window().defaultBlockState()
+                com.gallium0202.createcolorfulcasing.util.PipeStateUpdates.replace(level, event.getPos(),
+                        () -> variant.window().defaultBlockState()
                         .setValue(GlassFluidPipeBlock.AXIS,
                                 target.getValue(GlassFluidPipeBlock.AXIS))
                         .setValue(GlassFluidPipeBlock.ALT,
                                 target.getValue(GlassFluidPipeBlock.ALT))
                         .setValue(BlockStateProperties.WATERLOGGED,
-                                target.getValue(BlockStateProperties.WATERLOGGED));
-                level.setBlockAndUpdate(event.getPos(), newState);
-                FluidTransportBehaviour.loadFlows(level, event.getPos());
+                                 target.getValue(BlockStateProperties.WATERLOGGED)));
                 ((EncasableBlock) AllBlocks.FLUID_PIPE.get()).playEncaseSound(level, event.getPos());
             }
             event.cancelWithResult(ItemInteractionResult.SUCCESS);

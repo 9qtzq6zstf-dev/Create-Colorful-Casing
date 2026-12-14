@@ -23,7 +23,8 @@ final class AddonKineticRenderer implements BlockEntityRenderer<SimpleKineticBlo
         if (variant == null || be.getLevel() == null) {
             return;
         }
-        var sourceState = AddonKineticVariants.copyProperties(be.getBlockState(), variant.source().defaultBlockState());
+        var sourceState = com.gallium0202.createcolorfulcasing.util.BlockStateProperties.copy(
+                be.getBlockState(), variant.source().defaultBlockState());
         BlockEntity source = ((net.minecraft.world.level.block.EntityBlock) variant.source())
                 .newBlockEntity(be.getBlockPos(), sourceState);
         if (!(source instanceof com.simibubi.create.content.kinetics.base.KineticBlockEntity kinetic)) {

@@ -11,7 +11,6 @@ import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.decoration.encasing.EncasableBlock;
 import com.simibubi.create.content.decoration.encasing.EncasedBlock;
 import com.simibubi.create.content.decoration.encasing.EncasingRegistry;
-import com.simibubi.create.content.fluids.FluidTransportBehaviour;
 import com.simibubi.create.content.fluids.pipes.EncasedPipeBlock;
 import com.simibubi.create.content.fluids.pipes.FluidPipeBlock;
 import com.simibubi.create.content.fluids.pipes.FluidPipeBlockEntity;
@@ -259,14 +258,12 @@ public final class GlassPipes {
             if (level.isClientSide) {
                 return InteractionResult.SUCCESS;
             }
-            FluidTransportBehaviour.cacheFlows(level, pos);
-            BlockState newState = AllBlocks.GLASS_FLUID_PIPE.getDefaultState()
+            com.gallium0202.createcolorfulcasing.util.PipeStateUpdates.replace(level, pos,
+                    () -> AllBlocks.GLASS_FLUID_PIPE.getDefaultState()
                     .setValue(GlassFluidPipeBlock.AXIS, state.getValue(GlassFluidPipeBlock.AXIS))
                     .setValue(GlassFluidPipeBlock.ALT, state.getValue(GlassFluidPipeBlock.ALT))
                     .setValue(BlockStateProperties.WATERLOGGED,
-                            state.getValue(BlockStateProperties.WATERLOGGED));
-            level.setBlockAndUpdate(pos, newState);
-            FluidTransportBehaviour.loadFlows(level, pos);
+                            state.getValue(BlockStateProperties.WATERLOGGED)));
             return InteractionResult.SUCCESS;
         }
     }
