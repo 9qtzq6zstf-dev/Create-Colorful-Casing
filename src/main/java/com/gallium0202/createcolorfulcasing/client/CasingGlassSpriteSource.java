@@ -146,26 +146,22 @@ public class CasingGlassSpriteSource implements SpriteSource {
         return out;
     }
 
-    /** 3px 边环 ∪ outer 外角蒙版 ∪ inner 内角蒙版（N>3 时读取）。 */
+    /** 3px 边环 ∪ 独立的 outer 外凸角蒙版 ∪ inner 内凹角蒙版（N>3 时读取）。 */
     private static NativeImage buildMask(ResourceManager manager, int[] outerSizes,
                                          int[] innerSizes, boolean connected) {
-        NativeImage base = read(manager, connected ? MASK_CONNECTED : MASK_PLAIN);
         NativeImage mask = read(manager, connected ? MASK_CONNECTED : MASK_PLAIN);
-        if (base == null || mask == null) {
-            if (base != null) base.close();
-            if (mask != null) mask.close();
+        if (mask == null) {
             return null;
         }
         String[] names = {"tl", "tr", "bl", "br"};
         for (int i = 0; i < 4; i++) {
-            applyCorner(manager, mask, base, names[i], outerSizes[i], connected, true);
-            applyCorner(manager, mask, base, names[i], innerSizes[i], connected, false);
+            applyCorner(manager, mask, names[i], outerSizes[i], connected, true);
+            applyCorner(manager, mask, names[i], innerSizes[i], connected, false);
         }
-        base.close();
         return mask;
     }
 
-    private static void applyCorner(ResourceManager manager, NativeImage mask, NativeImage base,
+    private static void applyCorner(ResourceManager manager, NativeImage mask,
                                     String name, int n, boolean connected, boolean outer) {
         if (n <= 3) {
             return;
@@ -173,7 +169,8 @@ public class CasingGlassSpriteSource implements SpriteSource {
         ResourceLocation corner = ResourceLocation.fromNamespaceAndPath(
                 CreateColorfulCasing.MODID,
                 "textures/mask/edge/" + name + "/" + n
-                        + (connected ? "_connected.png" : ".png"));
+                        + (connected ? "_connected_" : "_")
+                        + (outer ? "outer.png" : "inner.png"));
         NativeImage overlay = read(manager, corner);
         if (overlay == null) {
             return;
@@ -182,14 +179,9 @@ public class CasingGlassSpriteSource implements SpriteSource {
         int h = Math.min(mask.getHeight(), overlay.getHeight());
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
-                if ((overlay.getPixelRGBA(x, y) & 0xFF000000) == 0) {
-                    continue;
+                if ((overlay.getPixelRGBA(x, y) & 0xFF000000) != 0) {
+                    mask.setPixelRGBA(x, y, 0xFFFF0000);
                 }
-                // outer 控制外角整体；inner 只补基础镂空区内的内角，避免两组配置互相覆盖。
-                if (!outer && (base.getPixelRGBA(x, y) & 0xFF000000) != 0) {
-                    continue;
-                }
-                mask.setPixelRGBA(x, y, 0xFFFF0000);
             }
         }
         overlay.close();
