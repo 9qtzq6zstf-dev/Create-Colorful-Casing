@@ -35,10 +35,6 @@ public class CasingGlassSpriteSource implements SpriteSource {
             ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID, "textures/block/glass.png");
     private static final ResourceLocation GLASS_CONNECTED =
             ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID, "textures/block/glass_connected.png");
-    private static final ResourceLocation CLEAR_GLASS_PLAIN =
-            ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID, "textures/block/clear_glass.png");
-    private static final ResourceLocation CLEAR_GLASS_CONNECTED =
-            ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID, "textures/block/clear_glass_connected.png");
     private static final ResourceLocation MASK_PLAIN =
             ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID, "textures/mask/casing.png");
     private static final ResourceLocation ENCASED_SIDE_BASE =
@@ -76,7 +72,7 @@ public class CasingGlassSpriteSource implements SpriteSource {
                 int[] sizes = CornerConfig.sizes(glassBlock, label);
 
                 NativeImage plain = compose(manager,
-                        style.clear() ? CLEAR_GLASS_PLAIN : GLASS_PLAIN, png(tex, ""),
+                        styleTexture(style, false), png(tex, ""),
                         buildMask(manager, sizes, false));
                 if (plain != null) {
                     addSprite(output, CasingSprites.plain(source, label, style), plain);
@@ -88,8 +84,8 @@ public class CasingGlassSpriteSource implements SpriteSource {
                     connectedSource = png(tex, "");
                 }
                 NativeImage connected = compose(manager,
-                        style.clear() ? CLEAR_GLASS_CONNECTED : GLASS_CONNECTED,
-                        connectedSource, buildMask(manager, sizes, true));
+                        styleTexture(style, true), connectedSource,
+                        buildMask(manager, sizes, true));
                 if (connected != null) {
                     addSprite(output, CasingSprites.connected(source, label, style), connected);
                     added++;
@@ -97,6 +93,12 @@ public class CasingGlassSpriteSource implements SpriteSource {
             }
         }
         CreateColorfulCasing.LOGGER.info("[CasingSampler] SpriteSource 结束: 添加 {} 张", added);
+    }
+
+    private static ResourceLocation styleTexture(
+            com.gallium0202.createcolorfulcasing.registry.CasingStyle style, boolean connected) {
+        return ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID,
+                "textures/block/" + (connected ? style.connectedTexture() : style.plainTexture()));
     }
 
     private static void addSprite(Output output, ResourceLocation name, NativeImage image) {

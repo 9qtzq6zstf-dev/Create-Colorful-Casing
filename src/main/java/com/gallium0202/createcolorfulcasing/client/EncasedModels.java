@@ -15,9 +15,14 @@ public final class EncasedModels {
     }
 
     public static String build(String parentModel, String casing, String opening, String side) {
+        return build(parentModel, casing, opening, side, "minecraft:cutout_mipped");
+    }
+
+    public static String build(String parentModel, String casing, String opening, String side,
+                               String renderType) {
         JsonObject out = new JsonObject();
         out.addProperty("parent", parentModel);
-        out.addProperty("render_type", "minecraft:cutout_mipped");
+        out.addProperty("render_type", renderType);
         JsonObject textures = new JsonObject();
         textures.addProperty("casing", casing);
         textures.addProperty("particle", casing);

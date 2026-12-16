@@ -21,14 +21,16 @@ final class PipeAssetGenerator {
                 continue;
             }
             Block source = DynamicCasings.source(variant.glass());
+            var style = DynamicCasings.style(variant.glass());
             String flat = CasingSprites.plain(source, CasingFaces.resolve(source).group(
-                    net.minecraft.core.Direction.UP)).toString();
+                    net.minecraft.core.Direction.UP), style).toString();
             String name = variant.path();
+            String renderType = style.translucent() ? "minecraft:translucent" : "minecraft:cutout";
             put(map, "models/block/" + name + "_flat.json",
                     "{\"parent\":\"create:block/encased_fluid_pipe/block_flat\","
-                            + "\"render_type\":\"minecraft:cutout\",\"textures\":{\"0\":\"" + flat
+                            + "\"render_type\":\"" + renderType + "\",\"textures\":{\"0\":\"" + flat
                             + "\",\"particle\":\"" + flat + "\"}}");
-            put(map, "models/block/" + name + "_open.json", pipeOpeningFrame(flat));
+            put(map, "models/block/" + name + "_open.json", pipeOpeningFrame(flat, renderType));
             boolean window = variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.GLASS_PIPE;
             put(map, "blockstates/" + name + ".json", window
                     ? windowBlockstate(CreateColorfulCasing.MODID, name) : pipeBlockstate(CreateColorfulCasing.MODID, name));
@@ -94,10 +96,10 @@ final class PipeAssetGenerator {
     }
 
     /** 仅挖去原版端环占用的 [3,13] 区域，其余像素与完整玻璃机壳相同。 */
-    static String pipeOpeningFrame(String texture) {
+    static String pipeOpeningFrame(String texture, String renderType) {
         com.google.gson.JsonObject model = new com.google.gson.JsonObject();
         model.addProperty("ambientocclusion", false);
-        model.addProperty("render_type", "minecraft:cutout");
+        model.addProperty("render_type", renderType);
         com.google.gson.JsonObject textures = new com.google.gson.JsonObject();
         textures.addProperty("frame", texture);
         textures.addProperty("particle", texture);

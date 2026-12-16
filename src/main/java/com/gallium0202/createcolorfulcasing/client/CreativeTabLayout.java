@@ -55,7 +55,7 @@ public final class CreativeTabLayout {
             List<Block> blocks = groups.get(namespace);
             blocks.sort(java.util.Comparator
                     .comparing((Block block) -> DynamicCasings.sourceId(block).toString())
-                    .thenComparingInt(block -> DynamicCasings.style(block).clear() ? 1 : 0));
+                    .thenComparingInt(block -> DynamicCasings.style(block).ordinal()));
             int padding = (9 - index % 9) % 9;
             for (int i = 0; i < padding; i++) {
                 output.accept(marker(null, false, index));

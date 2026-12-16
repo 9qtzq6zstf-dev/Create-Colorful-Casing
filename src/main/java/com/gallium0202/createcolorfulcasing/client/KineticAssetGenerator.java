@@ -25,8 +25,9 @@ final class KineticAssetGenerator {
                 continue;
             }
             Block source = DynamicCasings.source(variant.glass());
+            var style = DynamicCasings.style(variant.glass());
             String casing = CasingSprites.plain(source, CasingFaces.resolve(source).group(
-                    net.minecraft.core.Direction.UP)).toString();
+                    net.minecraft.core.Direction.UP), style).toString();
             String opening = EncasedTextures.gearbox(source).toString();
             String side = (variant.kind()
                     == com.gallium0202.createcolorfulcasing.registry.EncasedVariants.Kind.LARGE_COGWHEEL
@@ -45,7 +46,7 @@ final class KineticAssetGenerator {
                                     + "\", \"x\": 90, \"y\": 180, \"uvlock\": true}\n  }\n}\n");
                     put(map, "models/block/" + name + ".json",
                             EncasedModels.build("create_colorful_casing:block/encased_shaft/block",
-                                    casing, opening, null));
+                                    casing, opening, null, style.renderType()));
                 }
                 case COGWHEEL, LARGE_COGWHEEL -> {
                     String base = variant.kind()
@@ -55,7 +56,8 @@ final class KineticAssetGenerator {
                     String[] suffixes = {"", "_top", "_bottom", "_top_bottom"};
                     for (int i = 0; i < parts.length; i++) {
                         put(map, "models/block/" + name + suffixes[i] + ".json",
-                                EncasedModels.build("create_colorful_casing:block/" + base + parts[i], casing, opening, side));
+                                EncasedModels.build("create_colorful_casing:block/" + base + parts[i], casing,
+                                        opening, side, style.renderType()));
                     }
                     StringBuilder bs = new StringBuilder("{\n  \"variants\": {\n");
                     String[] axes = {"x", "y", "z"};

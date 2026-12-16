@@ -29,6 +29,7 @@ final class CasingAssetGenerator {
                 continue;
             }
             Block source = DynamicCasings.source(glass);
+            var style = DynamicCasings.style(glass);
 
             put(map, "blockstates/" + name + ".json",
                     "{\n  \"variants\": {\"\": {\"model\": \""
@@ -41,13 +42,13 @@ final class CasingAssetGenerator {
                 }
                 String label = faces.group(dir);
                 tex.append("    \"").append(dir.getName()).append("\": \"")
-                        .append(CasingSprites.plain(source, label)).append("\"");
+                        .append(CasingSprites.plain(source, label, style)).append("\"");
             }
             tex.append(",\n    \"particle\": \"")
-                    .append(CasingSprites.plain(source, faces.particleLabel)).append("\"");
+                    .append(CasingSprites.plain(source, faces.particleLabel, style)).append("\"");
             put(map, "models/block/" + name + ".json",
                     "{\n  \"parent\": \"minecraft:block/cube\",\n"
-                            + "  \"render_type\": \"minecraft:cutout_mipped\",\n"
+                            + "  \"render_type\": \"" + style.renderType() + "\",\n"
                             + "  \"textures\": {\n" + tex + "\n  }\n}\n");
 
             put(map, "models/item/" + name + ".json",

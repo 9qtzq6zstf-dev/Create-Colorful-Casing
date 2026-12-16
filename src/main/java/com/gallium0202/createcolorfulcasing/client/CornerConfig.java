@@ -152,7 +152,7 @@ public final class CornerConfig {
     }
 
     private static void appendCasing(StringBuilder out, Block glass) {
-        if (DynamicCasings.style(glass).clear()) {
+        if (DynamicCasings.style(glass) != com.gallium0202.createcolorfulcasing.registry.CasingStyle.NORMAL) {
             return;
         }
         Block source = DynamicCasings.source(glass);

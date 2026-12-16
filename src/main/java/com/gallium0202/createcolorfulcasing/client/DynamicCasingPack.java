@@ -117,7 +117,7 @@ public final class DynamicCasingPack {
                     .append(CasingSprites.plain(source, faces.particleLabel, style)).append("\"");
             put(map, "models/block/" + name + ".json",
                     "{\n  \"parent\": \"minecraft:block/cube\",\n"
-                            + "  \"render_type\": \"minecraft:cutout_mipped\",\n"
+                            + "  \"render_type\": \"" + style.renderType() + "\",\n"
                             + "  \"textures\": {\n" + tex + "\n  }\n}\n");
 
             put(map, "models/item/" + name + ".json",
@@ -143,11 +143,12 @@ public final class DynamicCasingPack {
             String flat = CasingSprites.plain(source, CasingFaces.resolve(source).group(
                     net.minecraft.core.Direction.UP), style).toString();
             String name = variant.path();
+            String renderType = style.translucent() ? "minecraft:translucent" : "minecraft:cutout";
             put(map, "models/block/" + name + "_flat.json",
                     "{\"parent\":\"create:block/encased_fluid_pipe/block_flat\","
-                            + "\"render_type\":\"minecraft:cutout\",\"textures\":{\"0\":\"" + flat
+                            + "\"render_type\":\"" + renderType + "\",\"textures\":{\"0\":\"" + flat
                             + "\",\"particle\":\"" + flat + "\"}}");
-            put(map, "models/block/" + name + "_open.json", pipeOpeningFrame(flat));
+            put(map, "models/block/" + name + "_open.json", pipeOpeningFrame(flat, renderType));
             boolean window = variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.GLASS_PIPE;
             put(map, "blockstates/" + name + ".json", window
                     ? windowBlockstate(CreateColorfulCasing.MODID, name) : pipeBlockstate(CreateColorfulCasing.MODID, name));
@@ -224,10 +225,10 @@ public final class DynamicCasingPack {
     }
 
     /** 仅挖去原版端环占用的 [3,13] 区域，其余像素与完整玻璃机壳相同。 */
-    private static String pipeOpeningFrame(String texture) {
+    private static String pipeOpeningFrame(String texture, String renderType) {
         com.google.gson.JsonObject model = new com.google.gson.JsonObject();
         model.addProperty("ambientocclusion", false);
-        model.addProperty("render_type", "minecraft:cutout");
+        model.addProperty("render_type", renderType);
         com.google.gson.JsonObject textures = new com.google.gson.JsonObject();
         textures.addProperty("frame", texture);
         textures.addProperty("particle", texture);
@@ -346,7 +347,7 @@ public final class DynamicCasingPack {
                                     + "\", \"x\": 90, \"y\": 180, \"uvlock\": true}\n  }\n}\n");
                     put(map, "models/block/" + name + ".json",
                             EncasedModels.build("create_colorful_casing:block/encased_shaft/block",
-                                    casing, opening, null));
+                                    casing, opening, null, style.renderType()));
                 }
                 case COGWHEEL, LARGE_COGWHEEL -> {
                     String base = variant.kind()
@@ -356,7 +357,8 @@ public final class DynamicCasingPack {
                     String[] suffixes = {"", "_top", "_bottom", "_top_bottom"};
                     for (int i = 0; i < parts.length; i++) {
                         put(map, "models/block/" + name + suffixes[i] + ".json",
-                                EncasedModels.build("create_colorful_casing:block/" + base + parts[i], casing, opening, side));
+                                EncasedModels.build("create_colorful_casing:block/" + base + parts[i], casing,
+                                        opening, side, style.renderType()));
                     }
                     StringBuilder bs = new StringBuilder("{\n  \"variants\": {\n");
                     String[] axes = {"x", "y", "z"};

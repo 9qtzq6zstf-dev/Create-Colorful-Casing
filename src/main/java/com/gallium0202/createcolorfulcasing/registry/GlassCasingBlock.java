@@ -83,14 +83,25 @@ public class GlassCasingBlock extends TransparentBlock implements WeatheringGlas
 
     @Override
     public MutableComponent getName() {
+        return styledName(sourceId, style);
+    }
+
+    /** 普通 / 通透 / 白色染色共用同一套源名派生规则。 */
+    public static MutableComponent styledName(ResourceLocation sourceId, CasingStyle style) {
         MutableComponent name = displayName(sourceId);
-        if (style.clear()) {
-            String text = name.getString()
-                    .replace("玻璃机壳", "通透玻璃机壳")
+        String text = name.getString();
+        if (style == CasingStyle.CLEAR) {
+            text = text.replace("玻璃机壳", "通透玻璃机壳")
                     .replace("Glass Casing", "Clear Glass Casing");
-            return Component.literal(text);
+        } else if (style == CasingStyle.WHITE_STAINED) {
+            text = text.contains("玻璃机壳")
+                    ? text.replace("玻璃机壳", "白色染色玻璃机壳")
+                    : text.replace("玻璃", "白色染色玻璃");
+            text = text.contains("Glass Casing")
+                    ? text.replace("Glass Casing", "White Stained Glass Casing")
+                    : text.replace("Glass", "White Stained Glass");
         }
-        return name;
+        return Component.literal(text);
     }
 
     public static MutableComponent displayName(ResourceLocation sourceId) {

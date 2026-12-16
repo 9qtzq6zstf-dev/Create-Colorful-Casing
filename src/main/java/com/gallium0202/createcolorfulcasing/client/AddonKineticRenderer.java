@@ -38,8 +38,12 @@ final class AddonKineticRenderer implements BlockEntityRenderer<SimpleKineticBlo
         if (renderer != null && !(renderer instanceof KineticBlockEntityRenderer)) {
             renderer.render(kinetic, partialTick, pose, buffers, light, overlay);
         } else {
+            var style = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.style(variant.glass());
+            var renderType = style.translucent()
+                    ? net.minecraft.client.renderer.RenderType.translucent()
+                    : net.minecraft.client.renderer.RenderType.cutoutMipped();
             KineticBlockEntityRenderer.renderRotatingKineticBlock(be, sourceState, pose,
-                    buffers.getBuffer(net.minecraft.client.renderer.RenderType.cutoutMipped()), light);
+                    buffers.getBuffer(renderType), light);
         }
     }
 }
