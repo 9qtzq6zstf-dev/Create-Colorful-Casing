@@ -125,6 +125,11 @@ public final class GlassPipes {
 
     public static class GlassEncasedPipeBlock extends EncasedPipeBlock implements WeatheringGlass {
         @Override
+        public net.minecraft.network.chat.MutableComponent getName() {
+            return EncasingNames.name(this);
+        }
+
+        @Override
         public net.minecraft.world.level.block.WeatheringCopper.WeatherState getAge() {
             return WeatheringCompat.age(defaultBlockState());
         }
@@ -177,6 +182,11 @@ public final class GlassPipes {
     }
 
     public static class GlassEncasedWindowPipeBlock extends GlassFluidPipeBlock implements EncasedBlock, WeatheringGlass {
+        @Override
+        public net.minecraft.network.chat.MutableComponent getName() {
+            return EncasingNames.name(this);
+        }
+
         // Patina 通过 Mixin 给父类添加 PatinaBlock，必须显式覆盖，避免运行时默认方法冲突。
         @Override
         public net.minecraft.world.level.block.WeatheringCopper.WeatherState getAge() {

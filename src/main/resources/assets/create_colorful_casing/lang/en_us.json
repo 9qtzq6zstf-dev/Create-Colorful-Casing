@@ -1,5 +1,6 @@
 {
   "itemGroup.create_colorful_casing.glass_casings": "Glass Casings",
   "block.create_colorful_casing.glass_casing.name": "Glass %s",
-  "block.create_colorful_casing.clear_prefix": "Clear "
+  "block.create_colorful_casing.clear_prefix": "Clear ",
+  "block.create_colorful_casing.encased_name": "%s Encased %s"
 }

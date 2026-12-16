@@ -1,5 +1,6 @@
 {
   "itemGroup.create_colorful_casing.glass_casings": "玻璃机壳",
   "block.create_colorful_casing.glass_casing.name": "玻璃%s",
-  "block.create_colorful_casing.clear_prefix": "通透"
+  "block.create_colorful_casing.clear_prefix": "通透",
+  "block.create_colorful_casing.encased_name": "%s包裹的%s"
 }

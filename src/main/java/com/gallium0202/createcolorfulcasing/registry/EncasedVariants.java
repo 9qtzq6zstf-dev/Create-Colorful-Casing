@@ -77,6 +77,11 @@ public final class EncasedVariants {
 
     /** 复用 Create 的 BE 类型，保持飞轮渲染；validBlocks 里补上我们的方块。 */
     public static class GlassEncasedShaftBlock extends EncasedShaftBlock {
+        @Override
+        public net.minecraft.network.chat.MutableComponent getName() {
+            return EncasingNames.name(this);
+        }
+
         public GlassEncasedShaftBlock(BlockBehaviour.Properties properties,
                                       java.util.function.Supplier<Block> casing) {
             super(properties, casing);
@@ -101,6 +106,11 @@ public final class EncasedVariants {
     }
 
     public static class GlassEncasedCogwheelBlock extends EncasedCogwheelBlock {
+        @Override
+        public net.minecraft.network.chat.MutableComponent getName() {
+            return EncasingNames.name(this);
+        }
+
         public GlassEncasedCogwheelBlock(BlockBehaviour.Properties properties, boolean large,
                                          java.util.function.Supplier<Block> casing) {
             super(properties, large, casing);
