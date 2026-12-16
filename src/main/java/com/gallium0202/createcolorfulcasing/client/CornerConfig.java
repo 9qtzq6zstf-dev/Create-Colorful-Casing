@@ -38,7 +38,8 @@ import net.neoforged.fml.loading.FMLPaths;
 public final class CornerConfig {
     private static final int MIN = 3;
     private static final int MAX = 8;
-    private static final int[] DEFAULT = {3, 3, 3, 3};
+    private static final int[] DEFAULT_OUTER = {3, 3, 3, 3};
+    private static final int[] DEFAULT_INNER = {3, 3, 3, 3};
 
     /** 代码内置例外：按源机壳 id，只写与全局默认不同的机壳。 */
     private static final Map<String, Map<String, int[]>> BUILTIN = Map.of(
@@ -60,8 +61,10 @@ public final class CornerConfig {
     private static final Pattern SECTION = Pattern.compile("^\\[\\s*\"?(.+?)\"?\\s*\\]$");
     private static final Pattern ENTRY = Pattern.compile("^([A-Za-z0-9_]+)\\s*=\\s*\\[([^\\]]*)\\]$");
 
-    private static final Map<String, Map<String, int[]>> VALUES = new LinkedHashMap<>();
-    private static int[] defaultSizes = {3, 3, 3, 3};
+    private static final Map<String, Map<String, int[]>> OUTER = new LinkedHashMap<>();
+    private static final Map<String, Map<String, int[]>> INNER = new LinkedHashMap<>();
+    private static int[] defaultOuter = {3, 3, 3, 3};
+    private static int[] defaultInner = {3, 3, 3, 3};
 
     private CornerConfig() {
     }
@@ -74,41 +77,62 @@ public final class CornerConfig {
 
     public static synchronized void reload() {
         Path path = file();
-        if (!Files.isRegularFile(path)) {
+        if (!Files.isRegularFile(path) || isLegacy(path)) {
             writeTemplate(path);
-            parse(path);
         }
         parse(path);
         appendMissing(path);
         parse(path);
     }
 
+    /** 旧版单组 corner 配置直接改写为新版 outer/inner，不做兼容读取。 */
+    private static boolean isLegacy(Path path) {
+        try {
+            String text = Files.readString(path, StandardCharsets.UTF_8);
+            return text.contains("sizes =")
+                    || java.util.regex.Pattern.compile("(?m)^\\s*(all|end|side)\\s*=")
+                            .matcher(text).find();
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     /** 玩家配置 > 内置例外 > 全局默认；配置键为源机壳 id。 */
-    public static int[] sizes(Block glass, String label) {
+    public static int[] outer(Block glass, String label) {
+        return sizes(glass, label, OUTER, true);
+    }
+
+    public static int[] inner(Block glass, String label) {
+        return sizes(glass, label, INNER, false);
+    }
+
+    private static int[] sizes(Block glass, String label,
+                               Map<String, Map<String, int[]>> values, boolean outer) {
         ResourceLocation sourceId = DynamicCasings.sourceId(glass);
         String sourceKey = sourceId == null
                 ? BuiltInRegistries.BLOCK.getKey(glass).toString()
                 : sourceId.toString();
-        Map<String, int[]> perFace = VALUES.get(sourceKey);
+        Map<String, int[]> perFace = values.get(sourceKey);
         if (perFace != null && perFace.containsKey(label)) {
             return perFace.get(label);
         }
-        return builtin(sourceKey, label);
+        return builtin(sourceKey, label, outer);
     }
 
     /** 生成配置时用的初始值。 */
-    private static int[] builtin(String sourceKey, String label) {
+    private static int[] builtin(String sourceKey, String label, boolean outer) {
+        int[] fallback = outer ? defaultOuter : defaultInner;
         Map<String, int[]> perFace = BUILTIN.get(sourceKey);
         if (perFace != null) {
-            return perFace.getOrDefault(label, perFace.getOrDefault("all", defaultSizes));
+            return perFace.getOrDefault(label, perFace.getOrDefault("all", fallback));
         }
         int colon = sourceKey.indexOf(':');
         String namespace = colon > 0 ? sourceKey.substring(0, colon) : sourceKey;
         Map<String, int[]> byNamespace = BY_NAMESPACE.get(namespace);
         if (byNamespace != null) {
-            return byNamespace.getOrDefault(label, byNamespace.getOrDefault("all", defaultSizes));
+            return byNamespace.getOrDefault(label, byNamespace.getOrDefault("all", fallback));
         }
-        return defaultSizes;
+        return fallback;
     }
 
     // ---------------- 文件 ----------------
@@ -116,11 +140,12 @@ public final class CornerConfig {
     private static void writeTemplate(Path path) {
         StringBuilder out = new StringBuilder();
         out.append("# 玻璃机壳逐面四角采样厚度：tl,tr,bl,br（左上、右上、左下、右下）。\n");
-        out.append("# 取值 3~8；3 表示只用 3px 边环。修改后按 F3+T 重载资源。\n");
-        out.append("# 段落按【源机壳 id】命名，同一源机壳的所有衍生变体共享配置。\n");
+        out.append("# outer 控制外角，inner 控制内角；取值 3~8，3 表示只用 3px 边环。\n");
+        out.append("# 修改后按 F3+T 重载资源。段落按【源机壳 id】命名，所有衍生变体共享配置。\n");
         out.append("# 铜/光辉/生物科技/虚空/Patina 默认 4，其余默认 3。\n\n");
         out.append("[default]\n");
-        out.append("sizes = [3, 3, 3, 3]\n");
+        out.append("outer = [3, 3, 3, 3]\n");
+        out.append("inner = [3, 3, 3, 3]\n");
 
         Map<String, java.util.List<Block>> groups = new java.util.LinkedHashMap<>();
         for (Block glass : DynamicCasings.activeSources().keySet()) {
@@ -170,10 +195,14 @@ public final class CornerConfig {
                 .append("（源机壳 ").append(sourceKey).append("）\n");
         out.append("[\"").append(sourceKey).append("\"]\n");
         for (String label : faces.labels()) {
-            int[] sizes = builtin(sourceKey, label);
-            out.append(label).append(" = [").append(sizes[0]).append(", ")
-                    .append(sizes[1]).append(", ").append(sizes[2]).append(", ")
-                    .append(sizes[3]).append("]\n");
+            int[] outer = builtin(sourceKey, label, true);
+            int[] inner = builtin(sourceKey, label, false);
+            out.append(label).append("_outer = [").append(outer[0]).append(", ")
+                    .append(outer[1]).append(", ").append(outer[2]).append(", ")
+                    .append(outer[3]).append("]\n");
+            out.append(label).append("_inner = [").append(inner[0]).append(", ")
+                    .append(inner[1]).append(", ").append(inner[2]).append(", ")
+                    .append(inner[3]).append("]\n");
         }
     }
 
@@ -185,7 +214,7 @@ public final class CornerConfig {
     }
 
     private static void appendMissing(Path path) {
-        Set<String> present = new java.util.LinkedHashSet<>(VALUES.keySet());
+        Set<String> present = new java.util.LinkedHashSet<>(OUTER.keySet());
         Map<String, java.util.List<Block>> groups = new java.util.LinkedHashMap<>();
         int added = 0;
         for (Block glass : DynamicCasings.activeSources().keySet()) {
@@ -227,10 +256,13 @@ public final class CornerConfig {
     }
 
     private static void parse(Path path) {
-        VALUES.clear();
-        defaultSizes = new int[]{3, 3, 3, 3};
+        OUTER.clear();
+        INNER.clear();
+        defaultOuter = new int[]{3, 3, 3, 3};
+        defaultInner = new int[]{3, 3, 3, 3};
         String section = null;
-        Map<String, int[]> current = null;
+        Map<String, int[]> currentOuter = null;
+        Map<String, int[]> currentInner = null;
         try {
             for (String raw : Files.readAllLines(path, StandardCharsets.UTF_8)) {
                 String line = raw.trim();
@@ -241,10 +273,13 @@ public final class CornerConfig {
                 if (sm.matches()) {
                     section = sm.group(1);
                     if ("default".equals(section)) {
-                        current = null;
+                        currentOuter = null;
+                        currentInner = null;
                     } else {
-                        current = new LinkedHashMap<>();
-                        VALUES.put(section, current);
+                        currentOuter = new LinkedHashMap<>();
+                        currentInner = new LinkedHashMap<>();
+                        OUTER.put(section, currentOuter);
+                        INNER.put(section, currentInner);
                     }
                     continue;
                 }
@@ -252,13 +287,20 @@ public final class CornerConfig {
                 if (!em.matches()) {
                     continue;
                 }
+                String key = em.group(1);
                 int[] sizes = parseSizes(em.group(2));
                 if ("default".equals(section)) {
-                    defaultSizes = sizes;
-                } else if ("sizes".equals(em.group(1)) && current != null && current.isEmpty()) {
-                    current.put("all", sizes);
-                } else if (current != null) {
-                    current.put(em.group(1), sizes);
+                    if ("outer".equals(key)) {
+                        defaultOuter = sizes;
+                    } else if ("inner".equals(key)) {
+                        defaultInner = sizes;
+                    }
+                } else if (currentOuter != null) {
+                    if (key.endsWith("_outer")) {
+                        currentOuter.put(key.substring(0, key.length() - "_outer".length()), sizes);
+                    } else if (key.endsWith("_inner")) {
+                        currentInner.put(key.substring(0, key.length() - "_inner".length()), sizes);
+                    }
                 }
             }
         } catch (IOException e) {

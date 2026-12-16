@@ -69,11 +69,12 @@ public class CasingGlassSpriteSource implements SpriteSource {
                 if (tex == null) {
                     continue;
                 }
-                int[] sizes = CornerConfig.sizes(glassBlock, label);
+                int[] outerSizes = CornerConfig.outer(glassBlock, label);
+                int[] innerSizes = CornerConfig.inner(glassBlock, label);
 
                 NativeImage plain = compose(manager,
                         styleTexture(style, false), png(tex, ""),
-                        buildMask(manager, sizes, false));
+                        buildMask(manager, outerSizes, innerSizes, false));
                 if (plain != null) {
                     addSprite(output, CasingSprites.plain(source, label, style), plain);
                     added++;
@@ -85,7 +86,7 @@ public class CasingGlassSpriteSource implements SpriteSource {
                 }
                 NativeImage connected = compose(manager,
                         styleTexture(style, true), connectedSource,
-                        buildMask(manager, sizes, true));
+                        buildMask(manager, outerSizes, innerSizes, true));
                 if (connected != null) {
                     addSprite(output, CasingSprites.connected(source, label, style), connected);
                     added++;
@@ -145,38 +146,53 @@ public class CasingGlassSpriteSource implements SpriteSource {
         return out;
     }
 
-    /** 3px 边环 ∪ 四角蒙版（N>3 时读取）。 */
-    private static NativeImage buildMask(ResourceManager manager, int[] sizes, boolean connected) {
+    /** 3px 边环 ∪ outer 外角蒙版 ∪ inner 内角蒙版（N>3 时读取）。 */
+    private static NativeImage buildMask(ResourceManager manager, int[] outerSizes,
+                                         int[] innerSizes, boolean connected) {
+        NativeImage base = read(manager, connected ? MASK_CONNECTED : MASK_PLAIN);
         NativeImage mask = read(manager, connected ? MASK_CONNECTED : MASK_PLAIN);
-        if (mask == null) {
+        if (base == null || mask == null) {
+            if (base != null) base.close();
+            if (mask != null) mask.close();
             return null;
         }
         String[] names = {"tl", "tr", "bl", "br"};
         for (int i = 0; i < 4; i++) {
-            int n = sizes[i];
-            if (n <= 3) {
-                continue;
-            }
-            ResourceLocation corner = ResourceLocation.fromNamespaceAndPath(
-                    CreateColorfulCasing.MODID,
-                    "textures/mask/edge/" + names[i] + "/" + n
-                            + (connected ? "_connected.png" : ".png"));
-            NativeImage overlay = read(manager, corner);
-            if (overlay == null) {
-                continue;
-            }
-            int w = Math.min(mask.getWidth(), overlay.getWidth());
-            int h = Math.min(mask.getHeight(), overlay.getHeight());
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    if ((overlay.getPixelRGBA(x, y) & 0xFF000000) != 0) {
-                        mask.setPixelRGBA(x, y, 0xFFFF0000);
-                    }
-                }
-            }
-            overlay.close();
+            applyCorner(manager, mask, base, names[i], outerSizes[i], connected, true);
+            applyCorner(manager, mask, base, names[i], innerSizes[i], connected, false);
         }
+        base.close();
         return mask;
+    }
+
+    private static void applyCorner(ResourceManager manager, NativeImage mask, NativeImage base,
+                                    String name, int n, boolean connected, boolean outer) {
+        if (n <= 3) {
+            return;
+        }
+        ResourceLocation corner = ResourceLocation.fromNamespaceAndPath(
+                CreateColorfulCasing.MODID,
+                "textures/mask/edge/" + name + "/" + n
+                        + (connected ? "_connected.png" : ".png"));
+        NativeImage overlay = read(manager, corner);
+        if (overlay == null) {
+            return;
+        }
+        int w = Math.min(mask.getWidth(), overlay.getWidth());
+        int h = Math.min(mask.getHeight(), overlay.getHeight());
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if ((overlay.getPixelRGBA(x, y) & 0xFF000000) == 0) {
+                    continue;
+                }
+                // outer 控制外角整体；inner 只补基础镂空区内的内角，避免两组配置互相覆盖。
+                if (!outer && (base.getPixelRGBA(x, y) & 0xFF000000) != 0) {
+                    continue;
+                }
+                mask.setPixelRGBA(x, y, 0xFFFF0000);
+            }
+        }
+        overlay.close();
     }
 
     private static NativeImage read(ResourceManager manager, ResourceLocation id) {
