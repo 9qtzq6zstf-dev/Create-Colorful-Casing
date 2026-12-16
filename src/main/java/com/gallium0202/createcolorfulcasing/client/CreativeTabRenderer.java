@@ -71,12 +71,10 @@ public final class CreativeTabRenderer {
             return;
         }
         GuiGraphics graphics = event.getGuiGraphics();
-        int left = screen.getGuiLeft();
-        int top = screen.getGuiTop();
         for (Map.Entry<String, int[]> entry : rows.entrySet()) {
             int[] rect = entry.getValue();
-            int x = left + rect[0] - 1;
-            int y = top + rect[1] - 1;
+            int x = rect[0] - 1;
+            int y = rect[1] - 1;
             int width = rect[2] - rect[0] + 18;
             ResourceLocation sprite = banners.getOrDefault(entry.getKey(), FALLBACK);
             graphics.blitSprite(sprite, x, y, width, 18);
