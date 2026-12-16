@@ -42,15 +42,23 @@ public final class CornerConfig {
     private static final int[] DEFAULT_INNER = {3, 3, 3, 3};
 
     /** 代码内置例外：按源机壳 id，只写与全局默认不同的机壳。 */
-    private static final Map<String, Map<String, int[]>> BUILTIN = Map.of(
-            "create:copper_casing",
-            Map.of("all", new int[]{4, 4, 4, 4}),
-            "create:refined_radiance_casing",
-            Map.of("all", new int[]{4, 4, 4, 4}),
-            "create_biotech:biotech_casing",
-            Map.of("all", new int[]{4, 4, 4, 4}),
-            "createutilities:void_casing",
-            Map.of("all", new int[]{4, 4, 4, 4})
+    private static final Map<String, Map<String, int[]>> BUILTIN_OUTER = Map.of(
+            "create:copper_casing", Map.of("all", new int[]{4, 4, 4, 4}),
+            "create:refined_radiance_casing", Map.of("all", new int[]{4, 4, 4, 4}),
+            "create_biotech:biotech_casing", Map.of("all", new int[]{4, 4, 4, 4}),
+            "createutilities:void_casing", Map.of("all", new int[]{4, 4, 4, 4}),
+            "create:railway_casing", Map.of(
+                    "end", new int[]{4, 4, 4, 4},
+                    "side", new int[]{4, 4, 3, 3}
+            )
+    );
+
+    private static final Map<String, Map<String, int[]>> BUILTIN_INNER = Map.of(
+            "create:copper_casing", Map.of("all", new int[]{4, 4, 4, 4}),
+            "create:refined_radiance_casing", Map.of("all", new int[]{4, 4, 4, 4}),
+            "create_biotech:biotech_casing", Map.of("all", new int[]{4, 4, 4, 4}),
+            "createutilities:void_casing", Map.of("all", new int[]{4, 4, 4, 4}),
+            "create:railway_casing", Map.of("all", new int[]{3, 3, 3, 3})
     );
 
     /** 按来源模组命名空间的默认例外：该 mod 的所有机壳。 */
@@ -113,8 +121,13 @@ public final class CornerConfig {
                 ? BuiltInRegistries.BLOCK.getKey(glass).toString()
                 : sourceId.toString();
         Map<String, int[]> perFace = values.get(sourceKey);
-        if (perFace != null && perFace.containsKey(label)) {
-            return perFace.get(label);
+        if (perFace != null) {
+            if (perFace.containsKey(label)) {
+                return perFace.get(label);
+            }
+            if (perFace.containsKey("all")) {
+                return perFace.get("all");
+            }
         }
         return builtin(sourceKey, label, outer);
     }
@@ -122,7 +135,7 @@ public final class CornerConfig {
     /** 生成配置时用的初始值。 */
     private static int[] builtin(String sourceKey, String label, boolean outer) {
         int[] fallback = outer ? defaultOuter : defaultInner;
-        Map<String, int[]> perFace = BUILTIN.get(sourceKey);
+        Map<String, int[]> perFace = (outer ? BUILTIN_OUTER : BUILTIN_INNER).get(sourceKey);
         if (perFace != null) {
             return perFace.getOrDefault(label, perFace.getOrDefault("all", fallback));
         }
@@ -190,20 +203,42 @@ public final class CornerConfig {
         String sourceKey = sourceId == null ? id : sourceId.toString();
         int colon = sourceKey.indexOf(':');
         String namespace = colon > 0 ? sourceKey.substring(0, colon) : sourceKey;
-        boolean special = BUILTIN.containsKey(sourceKey) || BY_NAMESPACE.containsKey(namespace);
+        boolean special = BUILTIN_OUTER.containsKey(sourceKey)
+                || BUILTIN_INNER.containsKey(sourceKey)
+                || BY_NAMESPACE.containsKey(namespace);
         out.append("\n# ").append(special ? "内置默认 4" : "默认 3")
                 .append("（源机壳 ").append(sourceKey).append("）\n");
         out.append("[\"").append(sourceKey).append("\"]\n");
-        for (String label : faces.labels()) {
-            int[] outer = builtin(sourceKey, label, true);
-            int[] inner = builtin(sourceKey, label, false);
-            out.append(label).append("_outer = [").append(outer[0]).append(", ")
-                    .append(outer[1]).append(", ").append(outer[2]).append(", ")
-                    .append(outer[3]).append("]\n");
-            out.append(label).append("_inner = [").append(inner[0]).append(", ")
-                    .append(inner[1]).append(", ").append(inner[2]).append(", ")
-                    .append(inner[3]).append("]\n");
+        java.util.List<String> labels = faces.labels();
+        if (labels.isEmpty()) {
+            return;
         }
+        int[] firstOuter = builtin(sourceKey, labels.get(0), true);
+        int[] firstInner = builtin(sourceKey, labels.get(0), false);
+        boolean outerAll = labels.stream().allMatch(
+                label -> java.util.Arrays.equals(firstOuter, builtin(sourceKey, label, true)));
+        boolean innerAll = labels.stream().allMatch(
+                label -> java.util.Arrays.equals(firstInner, builtin(sourceKey, label, false)));
+        if (outerAll) {
+            appendSizes(out, "all_outer", firstOuter);
+        }
+        if (innerAll) {
+            appendSizes(out, "all_inner", firstInner);
+        }
+        for (String label : labels) {
+            if (!outerAll) {
+                appendSizes(out, label + "_outer", builtin(sourceKey, label, true));
+            }
+            if (!innerAll) {
+                appendSizes(out, label + "_inner", builtin(sourceKey, label, false));
+            }
+        }
+    }
+
+    private static void appendSizes(StringBuilder out, String key, int[] sizes) {
+        out.append(key).append(" = [").append(sizes[0]).append(", ")
+                .append(sizes[1]).append(", ").append(sizes[2]).append(", ")
+                .append(sizes[3]).append("]\n");
     }
 
     private static String header(String namespace) {
