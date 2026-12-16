@@ -97,6 +97,9 @@ public final class DynamicCasings {
         List<ResourceLocation> sourceIds = scanCasingIds();
         sourceIds.sort(java.util.Comparator.comparing(ResourceLocation::toString));
         for (ResourceLocation sourceId : sourceIds) {
+            if (!shouldGenerate(sourceId)) {
+                continue;
+            }
             String name = CasingNames.glassPath(sourceId.getNamespace(), sourceId.getPath());
             String legacy = CasingNames.legacyPath(sourceId.getPath());
             addLegacyName(legacy, name);
@@ -112,6 +115,14 @@ public final class DynamicCasings {
             com.gallium0202.createcolorfulcasing.client.CasingCT.registerAll();
         }
         CreateColorfulCasing.LOGGER.info("[DynamicCasings] 共注册 {} 个玻璃机壳", SOURCE_IDS.size());
+    }
+
+    /** 个别附属只允许特定源机壳参与自动变体，其余保持原样。 */
+    private static boolean shouldGenerate(ResourceLocation sourceId) {
+        if ("create_mixed_casing".equals(sourceId.getNamespace())) {
+            return "iron_casing".equals(sourceId.getPath());
+        }
+        return true;
     }
 
     private static void registerGlass(RegisterEvent event, ResourceLocation sourceId,
