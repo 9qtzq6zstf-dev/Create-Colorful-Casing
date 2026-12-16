@@ -432,15 +432,15 @@ public final class DynamicCasingPack {
                             ? glassName.replace("Glass Casing", "Clear Glass Casing")
                             : glassName.replace("Glass", "Clear Glass");
                 }
-            } else if (style == com.gallium0202.createcolorfulcasing.registry.CasingStyle.WHITE_STAINED) {
+            } else if (style.stained()) {
                 if (chinese) {
                     glassName = glassName.contains("玻璃机壳")
-                            ? glassName.replace("玻璃机壳", "白色染色玻璃机壳")
-                            : glassName.replace("玻璃", "白色染色玻璃");
+                            ? glassName.replace("玻璃机壳", style.displayNameZh() + "玻璃机壳")
+                            : glassName.replace("玻璃", style.displayNameZh() + "玻璃");
                 } else {
                     glassName = glassName.contains("Glass Casing")
-                            ? glassName.replace("Glass Casing", "White Stained Glass Casing")
-                            : glassName.replace("Glass", "White Stained Glass");
+                            ? glassName.replace("Glass Casing", style.displayNameEn() + " Glass Casing")
+                            : glassName.replace("Glass", style.displayNameEn() + " Glass");
                 }
             }
             boolean window = variant.kind()

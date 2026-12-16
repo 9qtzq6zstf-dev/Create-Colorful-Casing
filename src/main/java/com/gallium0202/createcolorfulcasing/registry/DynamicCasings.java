@@ -101,12 +101,10 @@ public final class DynamicCasings {
             String legacy = CasingNames.legacyPath(sourceId.getPath());
             addLegacyName(legacy, name);
             addLegacyName(sourceId.getNamespace() + "_" + legacy, name);
-            registerGlass(event, sourceId, name, CasingStyle.NORMAL);
-
             String base = name.substring(0, name.length() - "_glass_casing".length());
-            registerGlass(event, sourceId, base + "_clear_glass_casing", CasingStyle.CLEAR);
-            registerGlass(event, sourceId, base + "_white_stained_glass_casing",
-                    CasingStyle.WHITE_STAINED);
+            for (CasingStyle style : CasingStyle.values()) {
+                registerGlass(event, sourceId, base + style.registrySuffix(), style);
+            }
         }
         registerLegacyAliases(event);
         HiddenCasings.load();

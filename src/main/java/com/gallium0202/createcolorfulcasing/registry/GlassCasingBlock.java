@@ -93,13 +93,13 @@ public class GlassCasingBlock extends TransparentBlock implements WeatheringGlas
         if (style == CasingStyle.CLEAR) {
             text = text.replace("玻璃机壳", "通透玻璃机壳")
                     .replace("Glass Casing", "Clear Glass Casing");
-        } else if (style == CasingStyle.WHITE_STAINED) {
+        } else if (style.stained()) {
             text = text.contains("玻璃机壳")
-                    ? text.replace("玻璃机壳", "白色染色玻璃机壳")
-                    : text.replace("玻璃", "白色染色玻璃");
+                    ? text.replace("玻璃机壳", style.displayNameZh() + "玻璃机壳")
+                    : text.replace("玻璃", style.displayNameZh() + "玻璃");
             text = text.contains("Glass Casing")
-                    ? text.replace("Glass Casing", "White Stained Glass Casing")
-                    : text.replace("Glass", "White Stained Glass");
+                    ? text.replace("Glass Casing", style.displayNameEn() + " Glass Casing")
+                    : text.replace("Glass", style.displayNameEn() + " Glass");
         }
         return Component.literal(text);
     }
