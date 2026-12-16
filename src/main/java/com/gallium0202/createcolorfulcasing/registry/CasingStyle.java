@@ -4,7 +4,6 @@ package com.gallium0202.createcolorfulcasing.registry;
 public enum CasingStyle {
     NORMAL("", "", "", false),
     CLEAR("clear_", "", "", false),
-    TINTED("tinted_", "遮光", "Tinted", true),
     WHITE_STAINED("white_stained_", "白色染色", "White Stained", true),
     LIGHT_GRAY_STAINED("light_gray_stained_", "淡灰色染色", "Light Gray Stained", true),
     GRAY_STAINED("gray_stained_", "灰色染色", "Gray Stained", true),
@@ -20,7 +19,8 @@ public enum CasingStyle {
     BLUE_STAINED("blue_stained_", "蓝色染色", "Blue Stained", true),
     PURPLE_STAINED("purple_stained_", "紫色染色", "Purple Stained", true),
     MAGENTA_STAINED("magenta_stained_", "品红色染色", "Magenta Stained", true),
-    PINK_STAINED("pink_stained_", "粉红色染色", "Pink Stained", true);
+    PINK_STAINED("pink_stained_", "粉红色染色", "Pink Stained", true),
+    TINTED("tinted_", "遮光", "Tinted", true);
 
     private final String prefix;
     private final String displayNameZh;

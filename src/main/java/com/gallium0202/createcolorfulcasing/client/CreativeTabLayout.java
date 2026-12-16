@@ -64,7 +64,18 @@ public final class CreativeTabLayout {
                 output.accept(marker(namespace, true, index), CreativeModeTab.TabVisibility.PARENT_TAB_ONLY);
                 index++;
             }
+            String currentSource = null;
             for (Block glass : blocks) {
+                String source = DynamicCasings.sourceId(glass).toString();
+                if (!source.equals(currentSource)) {
+                    // 每个同源机壳组单独起一行。
+                    int sourcePadding = (9 - index % 9) % 9;
+                    for (int i = 0; i < sourcePadding; i++) {
+                        output.accept(marker(null, false, index), CreativeModeTab.TabVisibility.PARENT_TAB_ONLY);
+                        index++;
+                    }
+                    currentSource = source;
+                }
                 output.accept(new ItemStack(glass));
                 index++;
             }
