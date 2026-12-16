@@ -18,6 +18,7 @@ public class CreateColorfulCasingClient {
         modEventBus.addListener(ClientEvents::registerSpriteSources);
         modEventBus.addListener(ClientEvents::onAtlasStitched);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                net.neoforged.neoforge.client.event.ContainerScreenEvent.Render.Foreground.class,
                 com.gallium0202.createcolorfulcasing.client.CreativeTabRenderer::onRender);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.gallium0202.createcolorfulcasing.client.CreativeTabRenderer::onClick);

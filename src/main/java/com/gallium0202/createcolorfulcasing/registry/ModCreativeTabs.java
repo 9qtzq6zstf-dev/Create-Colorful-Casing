@@ -26,7 +26,7 @@ public final class ModCreativeTabs {
                             : new ItemStack(DynamicCasings.ITEMS.get(0).get()))
                     .displayItems((params, output) -> {
                         com.gallium0202.createcolorfulcasing.client.CreativeTabLayout
-                                .fill(output::accept);
+                                .fill(output);
                     })
                     .build());
 }

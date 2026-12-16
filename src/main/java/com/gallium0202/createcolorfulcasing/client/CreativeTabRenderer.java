@@ -14,6 +14,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.client.event.ContainerScreenEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /** 在创造栏里按来源模组画横跨 9 格的横幅，并阻止占位物品被拿走。 */
@@ -42,8 +43,8 @@ public final class CreativeTabRenderer {
         CreateColorfulCasing.LOGGER.info("[CreativeTab] 横幅资源: {}", banners);
     }
 
-    public static void onRender(ScreenEvent.Render.Post event) {
-        if (!(event.getScreen() instanceof CreativeModeInventoryScreen screen)) {
+    public static void onRender(ContainerScreenEvent.Render.Foreground event) {
+        if (!(event.getContainerScreen() instanceof CreativeModeInventoryScreen screen)) {
             return;
         }
         Map<String, int[]> rows = new LinkedHashMap<>();

@@ -4,8 +4,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
-
 import com.gallium0202.createcolorfulcasing.CreateColorfulCasing;
 import com.gallium0202.createcolorfulcasing.registry.DynamicCasings;
 
@@ -13,6 +11,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Unit;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
@@ -28,7 +27,7 @@ public final class CreativeTabLayout {
     private CreativeTabLayout() {
     }
 
-    public static void fill(Consumer<ItemStack> output) {
+    public static void fill(CreativeModeTab.Output output) {
         Map<String, List<Block>> groups = new LinkedHashMap<>();
         for (Block glass : DynamicCasings.activeSources().keySet()) {
             ResourceLocation sourceId = DynamicCasings.sourceId(glass);
@@ -58,11 +57,11 @@ public final class CreativeTabLayout {
                     .thenComparingInt(block -> DynamicCasings.style(block).ordinal()));
             int padding = (9 - index % 9) % 9;
             for (int i = 0; i < padding; i++) {
-                output.accept(marker(null, false, index));
+                output.accept(marker(null, false, index), CreativeModeTab.TabVisibility.PARENT_TAB_ONLY);
                 index++;
             }
             for (int i = 0; i < 9; i++) {
-                output.accept(marker(namespace, true, index));
+                output.accept(marker(namespace, true, index), CreativeModeTab.TabVisibility.PARENT_TAB_ONLY);
                 index++;
             }
             for (Block glass : blocks) {
