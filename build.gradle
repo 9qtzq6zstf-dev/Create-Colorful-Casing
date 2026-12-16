@@ -143,16 +143,8 @@ dependencies {
     // Optional development dependencies, never bundled into the release jar.
     if (devProfile != 'minimal') {
         localRuntime 'maven.modrinth:jade:j3kLnyzH'
-        localRuntime 'maven.modrinth:create-patina:wcD8ctMW'
     }
     if (devProfile == 'all') {
-        localRuntime 'maven.modrinth:create-more-cogwheels:ZMoXjT44'
-        localRuntime 'maven.modrinth:architectury-api:xGfBrBzj'
-        localRuntime 'maven.modrinth:create-creative-cogwheels:ZVbK9frN'
-        localRuntime 'maven.modrinth:brass-cogwheels:XHlTdOFc'
-        localRuntime 'maven.modrinth:gears-n-kinetics:qr9hMBnj'
-        localRuntime 'maven.modrinth:create-extra-casing:8w86yown'
-        localRuntime 'maven.modrinth:create-colorful-pipes:UfbDsBTb'
     }
     // Create 依赖
     implementation("com.simibubi.create:create-${minecraft_version}:${create_version}") {

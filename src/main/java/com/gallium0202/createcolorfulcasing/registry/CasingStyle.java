@@ -5,21 +5,21 @@ public enum CasingStyle {
     NORMAL("", "", "", false),
     CLEAR("clear_", "", "", false),
     WHITE_STAINED("white_stained_", "白色染色", "White Stained", true),
+    LIGHT_GRAY_STAINED("light_gray_stained_", "淡灰色染色", "Light Gray Stained", true),
+    GRAY_STAINED("gray_stained_", "灰色染色", "Gray Stained", true),
+    BLACK_STAINED("black_stained_", "黑色染色", "Black Stained", true),
+    BROWN_STAINED("brown_stained_", "棕色染色", "Brown Stained", true),
+    RED_STAINED("red_stained_", "红色染色", "Red Stained", true),
     ORANGE_STAINED("orange_stained_", "橙色染色", "Orange Stained", true),
-    MAGENTA_STAINED("magenta_stained_", "品红色染色", "Magenta Stained", true),
-    LIGHT_BLUE_STAINED("light_blue_stained_", "淡蓝色染色", "Light Blue Stained", true),
     YELLOW_STAINED("yellow_stained_", "黄色染色", "Yellow Stained", true),
     LIME_STAINED("lime_stained_", "黄绿色染色", "Lime Stained", true),
-    PINK_STAINED("pink_stained_", "粉红色染色", "Pink Stained", true),
-    GRAY_STAINED("gray_stained_", "灰色染色", "Gray Stained", true),
-    LIGHT_GRAY_STAINED("light_gray_stained_", "淡灰色染色", "Light Gray Stained", true),
-    CYAN_STAINED("cyan_stained_", "青色染色", "Cyan Stained", true),
-    PURPLE_STAINED("purple_stained_", "紫色染色", "Purple Stained", true),
-    BLUE_STAINED("blue_stained_", "蓝色染色", "Blue Stained", true),
-    BROWN_STAINED("brown_stained_", "棕色染色", "Brown Stained", true),
     GREEN_STAINED("green_stained_", "绿色染色", "Green Stained", true),
-    RED_STAINED("red_stained_", "红色染色", "Red Stained", true),
-    BLACK_STAINED("black_stained_", "黑色染色", "Black Stained", true);
+    CYAN_STAINED("cyan_stained_", "青色染色", "Cyan Stained", true),
+    LIGHT_BLUE_STAINED("light_blue_stained_", "淡蓝色染色", "Light Blue Stained", true),
+    BLUE_STAINED("blue_stained_", "蓝色染色", "Blue Stained", true),
+    PURPLE_STAINED("purple_stained_", "紫色染色", "Purple Stained", true),
+    MAGENTA_STAINED("magenta_stained_", "品红色染色", "Magenta Stained", true),
+    PINK_STAINED("pink_stained_", "粉红色染色", "Pink Stained", true);
 
     private final String prefix;
     private final String displayNameZh;
