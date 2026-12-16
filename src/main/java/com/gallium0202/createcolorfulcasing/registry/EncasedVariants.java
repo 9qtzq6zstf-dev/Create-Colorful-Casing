@@ -78,6 +78,20 @@ public final class EncasedVariants {
     /** 复用 Create 的 BE 类型，保持飞轮渲染；validBlocks 里补上我们的方块。 */
     public static class GlassEncasedShaftBlock extends EncasedShaftBlock {
         @Override
+        public int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level,
+                                 net.minecraft.core.BlockPos pos) {
+            return DynamicCasings.style(getCasing()) == CasingStyle.TINTED
+                    ? level.getMaxLightLevel() : super.getLightBlock(state, level, pos);
+        }
+
+        @Override
+        public boolean propagatesSkylightDown(BlockState state, net.minecraft.world.level.BlockGetter level,
+                                              net.minecraft.core.BlockPos pos) {
+            return DynamicCasings.style(getCasing()) != CasingStyle.TINTED
+                    && super.propagatesSkylightDown(state, level, pos);
+        }
+
+        @Override
         public net.minecraft.network.chat.MutableComponent getName() {
             return EncasingNames.name(this);
         }
@@ -106,6 +120,20 @@ public final class EncasedVariants {
     }
 
     public static class GlassEncasedCogwheelBlock extends EncasedCogwheelBlock {
+        @Override
+        public int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level,
+                                 net.minecraft.core.BlockPos pos) {
+            return DynamicCasings.style(getCasing()) == CasingStyle.TINTED
+                    ? level.getMaxLightLevel() : super.getLightBlock(state, level, pos);
+        }
+
+        @Override
+        public boolean propagatesSkylightDown(BlockState state, net.minecraft.world.level.BlockGetter level,
+                                              net.minecraft.core.BlockPos pos) {
+            return DynamicCasings.style(getCasing()) != CasingStyle.TINTED
+                    && super.propagatesSkylightDown(state, level, pos);
+        }
+
         @Override
         public net.minecraft.network.chat.MutableComponent getName() {
             return EncasingNames.name(this);

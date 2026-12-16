@@ -56,6 +56,20 @@ public class GlassCasingBlock extends TransparentBlock implements WeatheringGlas
     }
 
     @Override
+    public int getLightBlock(net.minecraft.world.level.block.state.BlockState state,
+                             net.minecraft.world.level.BlockGetter level,
+                             net.minecraft.core.BlockPos pos) {
+        return style == CasingStyle.TINTED ? level.getMaxLightLevel() : super.getLightBlock(state, level, pos);
+    }
+
+    @Override
+    public boolean propagatesSkylightDown(net.minecraft.world.level.block.state.BlockState state,
+                                          net.minecraft.world.level.BlockGetter level,
+                                          net.minecraft.core.BlockPos pos) {
+        return style != CasingStyle.TINTED && super.propagatesSkylightDown(state, level, pos);
+    }
+
+    @Override
     public float getShadeBrightness(net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
         return 1.0f;

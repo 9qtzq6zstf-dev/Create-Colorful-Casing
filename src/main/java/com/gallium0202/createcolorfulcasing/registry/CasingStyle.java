@@ -4,6 +4,7 @@ package com.gallium0202.createcolorfulcasing.registry;
 public enum CasingStyle {
     NORMAL("", "", "", false),
     CLEAR("clear_", "", "", false),
+    TINTED("tinted_", "遮光", "Tinted", true),
     WHITE_STAINED("white_stained_", "白色染色", "White Stained", true),
     LIGHT_GRAY_STAINED("light_gray_stained_", "淡灰色染色", "Light Gray Stained", true),
     GRAY_STAINED("gray_stained_", "灰色染色", "Gray Stained", true),

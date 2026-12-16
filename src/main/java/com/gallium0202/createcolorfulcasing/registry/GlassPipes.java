@@ -166,7 +166,8 @@ public final class GlassPipes {
 
         @Override
         public int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
-            return 0;
+            return DynamicCasings.style(getCasing()) == CasingStyle.TINTED
+                    ? level.getMaxLightLevel() : 0;
         }
 
         @Override
@@ -176,7 +177,7 @@ public final class GlassPipes {
 
         @Override
         public boolean propagatesSkylightDown(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
-            return true;
+            return DynamicCasings.style(getCasing()) != CasingStyle.TINTED;
         }
 
     }
@@ -248,7 +249,8 @@ public final class GlassPipes {
 
         @Override
         public int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
-            return 0;
+            return DynamicCasings.style(getCasing()) == CasingStyle.TINTED
+                    ? level.getMaxLightLevel() : 0;
         }
 
         @Override
@@ -258,7 +260,8 @@ public final class GlassPipes {
 
         @Override
         public boolean propagatesSkylightDown(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
-            return !state.getValue(BlockStateProperties.WATERLOGGED);
+            return DynamicCasings.style(getCasing()) != CasingStyle.TINTED
+                    && !state.getValue(BlockStateProperties.WATERLOGGED);
         }
 
         @Override
