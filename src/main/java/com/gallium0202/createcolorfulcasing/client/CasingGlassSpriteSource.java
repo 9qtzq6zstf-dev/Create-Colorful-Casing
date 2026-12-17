@@ -88,6 +88,25 @@ public class CasingGlassSpriteSource implements SpriteSource {
                     addSprite(output, CasingSprites.connected(source, label, style), connected);
                     added++;
                 }
+
+                if (style.glow()) {
+                    for (int color = 1; color <= 16; color++) {
+                        NativeImage colorPlain = compose(images,
+                                nixieColorTexture(color, false), png(tex, ""),
+                                images.mask(outerSizes, innerSizes, false));
+                        if (colorPlain != null) {
+                            addSprite(output, CasingSprites.glowColor(source, label, color, false), colorPlain);
+                            added++;
+                        }
+                        NativeImage colorConnected = compose(images,
+                                nixieColorTexture(color, true), connectedSource,
+                                images.mask(outerSizes, innerSizes, true));
+                        if (colorConnected != null) {
+                            addSprite(output, CasingSprites.glowColor(source, label, color, true), colorConnected);
+                            added++;
+                        }
+                    }
+                }
             }
         }
         return added;
@@ -97,6 +116,13 @@ public class CasingGlassSpriteSource implements SpriteSource {
             com.gallium0202.createcolorfulcasing.registry.CasingStyle style, boolean connected) {
         return ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID,
                 "textures/block/" + (connected ? style.connectedTexture() : style.plainTexture()));
+    }
+
+    private static ResourceLocation nixieColorTexture(int color, boolean connected) {
+        net.minecraft.world.item.DyeColor dye = net.minecraft.world.item.DyeColor.byId(color - 1);
+        return ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID,
+                "textures/block/nixie/" + dye.getName()
+                        + (connected ? "_glass_connected.png" : "_glass.png"));
     }
 
     private static void addSprite(Output output, ResourceLocation name, NativeImage image) {

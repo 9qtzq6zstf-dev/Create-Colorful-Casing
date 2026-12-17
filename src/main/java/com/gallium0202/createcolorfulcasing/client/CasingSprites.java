@@ -4,6 +4,7 @@ import com.gallium0202.createcolorfulcasing.CreateColorfulCasing;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -30,6 +31,12 @@ public final class CasingSprites {
     public static ResourceLocation connected(Block source, String label,
                                               com.gallium0202.createcolorfulcasing.registry.CasingStyle style) {
         return id(source, label + "_" + style.prefix() + "glass_connected");
+    }
+
+    /** 辉光机壳按颜色生成的染色辉光层 sprite。 */
+    public static ResourceLocation glowColor(Block source, String label, int color, boolean connected) {
+        DyeColor dye = DyeColor.byId(color - 1);
+        return id(source, label + "_" + dye.getName() + "_nixie_glass" + (connected ? "_connected" : ""));
     }
 
     /** 套壳齿轮侧面直接使用来源机壳 encased_cogwheel_side 原素材，不再叠蒙版。 */

@@ -31,9 +31,11 @@ final class GlowColorCT {
         Map<CasingStyle, CTSpriteShiftEntry> shifts = new EnumMap<>(CasingStyle.class);
         for (int color = 0; color <= 16; color++) {
             CasingStyle style = GlowColors.style(color);
+            net.minecraft.resources.ResourceLocation target = color == 0
+                    ? CasingSprites.connected(source, label, style)
+                    : CasingSprites.glowColor(source, label, color, true);
             shifts.computeIfAbsent(style, s -> CTSpriteShifter.getCT(AllCTTypes.OMNIDIRECTIONAL,
-                    CasingSprites.plain(source, label, CasingStyle.GLOW),
-                    CasingSprites.connected(source, label, s)));
+                    CasingSprites.plain(source, label, CasingStyle.GLOW), target));
         }
         return shifts;
     }
@@ -49,10 +51,12 @@ final class GlowColorCT {
             Map<Direction, CTSpriteShiftEntry> byFace = new EnumMap<>(Direction.class);
             for (Direction dir : Direction.values()) {
                 String label = faces.group(dir);
+                net.minecraft.resources.ResourceLocation target = color == 0
+                        ? CasingSprites.connected(source, label, style)
+                        : CasingSprites.glowColor(source, label, color, true);
                 byFace.put(dir, byLabel.computeIfAbsent(label, l -> CTSpriteShifter.getCT(
                         AllCTTypes.OMNIDIRECTIONAL,
-                        CasingSprites.plain(source, l, CasingStyle.GLOW),
-                        CasingSprites.connected(source, l, style))));
+                        CasingSprites.plain(source, l, CasingStyle.GLOW), target)));
             }
             result.put(style, byFace);
         }
