@@ -52,14 +52,19 @@ public final class GlassPipes {
         String normalName = glassName + "_glass_encased_pipe";
         String windowName = glassName + "_glass_encased_window_pipe";
 
-        Block normal = new GlassEncasedPipeBlock(
-                BlockBehaviour.Properties.ofFullCopy(AllBlocks.ENCASED_FLUID_PIPE.get()).noOcclusion(),
-                () -> glass);
+        boolean glow = DynamicCasings.style(glass) == CasingStyle.GLOW;
+        Block normal = glow
+                ? new GlowBlocks.Pipe(BlockBehaviour.Properties.ofFullCopy(AllBlocks.ENCASED_FLUID_PIPE.get()).noOcclusion(),
+                        () -> glass)
+                : new GlassEncasedPipeBlock(BlockBehaviour.Properties.ofFullCopy(AllBlocks.ENCASED_FLUID_PIPE.get()).noOcclusion(),
+                        () -> glass);
         registerBlock(event, normalName, normal);
 
-        Block window = new GlassEncasedWindowPipeBlock(
-                BlockBehaviour.Properties.ofFullCopy(AllBlocks.GLASS_FLUID_PIPE.get()).noOcclusion(),
-                () -> glass);
+        Block window = glow
+                ? new GlowBlocks.WindowPipe(BlockBehaviour.Properties.ofFullCopy(AllBlocks.GLASS_FLUID_PIPE.get()).noOcclusion(),
+                        () -> glass)
+                : new GlassEncasedWindowPipeBlock(BlockBehaviour.Properties.ofFullCopy(AllBlocks.GLASS_FLUID_PIPE.get()).noOcclusion(),
+                        () -> glass);
         registerBlock(event, windowName, window);
 
         Variant variant = new Variant(glass, normal, window, glassName);

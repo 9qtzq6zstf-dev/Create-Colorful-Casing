@@ -128,6 +128,9 @@ public final class CasingCT {
                 return model;
             }
             CasingFaces faces = CasingFaces.resolve(source);
+            if (style.glow()) {
+                return new GlassCTModel(model, new GlowColorCT.Casing(GlowColorCT.faceShifts(source, faces)));
+            }
             Map<Direction, CTSpriteShiftEntry> byFace = new EnumMap<>(Direction.class);
             Map<String, CTSpriteShiftEntry> byLabel = new HashMap<>();
             for (Direction dir : Direction.values()) {

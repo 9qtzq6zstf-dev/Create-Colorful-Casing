@@ -74,7 +74,10 @@ public final class AddonPipeVariants {
                     var id = BuiltInRegistries.BLOCK.getKey(source);
                     String name = "pipes/" + id.getNamespace() + "/" + id.getPath() + "/"
                             + BuiltInRegistries.BLOCK.getKey(glass).getPath();
-                    var block = new RegisteredPipe(BlockBehaviour.Properties.ofFullCopy(
+                    var block = DynamicCasings.style(glass) == CasingStyle.GLOW
+                            ? new GlowRegisteredPipe(BlockBehaviour.Properties.ofFullCopy(
+                            AllBlocks.ENCASED_FLUID_PIPE.get()).noOcclusion(), glass, (FluidPipeBlock) source)
+                            : new RegisteredPipe(BlockBehaviour.Properties.ofFullCopy(
                             AllBlocks.ENCASED_FLUID_PIPE.get()).noOcclusion(), glass, (FluidPipeBlock) source);
                     var key = ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID, name);
                     net.minecraft.core.Registry.register(BuiltInRegistries.BLOCK, key, block);
@@ -99,7 +102,10 @@ public final class AddonPipeVariants {
                 var id = BuiltInRegistries.BLOCK.getKey(source);
                 String name = "pipes/" + id.getNamespace() + "/" + id.getPath() + "/"
                         + BuiltInRegistries.BLOCK.getKey(glass).getPath();
-                Block block = new RegisteredWindow(BlockBehaviour.Properties.ofFullCopy(
+                Block block = DynamicCasings.style(glass) == CasingStyle.GLOW
+                        ? new GlowRegisteredWindow(BlockBehaviour.Properties.ofFullCopy(
+                        AllBlocks.GLASS_FLUID_PIPE.get()).noOcclusion(), glass, source)
+                        : new RegisteredWindow(BlockBehaviour.Properties.ofFullCopy(
                         AllBlocks.GLASS_FLUID_PIPE.get()).noOcclusion(), glass, source);
                 var key = ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID, name);
                 net.minecraft.core.Registry.register(BuiltInRegistries.BLOCK, key, block);
@@ -162,7 +168,7 @@ public final class AddonPipeVariants {
         return false;
     }
 
-    private static final class RegisteredWindow extends GlassPipes.GlassEncasedWindowPipeBlock {
+    static class RegisteredWindow extends GlassPipes.GlassEncasedWindowPipeBlock {
         private final Block source;
 
         RegisteredWindow(BlockBehaviour.Properties properties, Block glass, Block source) {
@@ -196,7 +202,7 @@ public final class AddonPipeVariants {
         }
     }
 
-    private static final class RegisteredPipe extends GlassPipes.GlassEncasedPipeBlock {
+    static class RegisteredPipe extends GlassPipes.GlassEncasedPipeBlock {
         private final FluidPipeBlock source;
 
         RegisteredPipe(BlockBehaviour.Properties properties, Block glass, FluidPipeBlock source) {
@@ -228,6 +234,30 @@ public final class AddonPipeVariants {
                 BlockState state, net.minecraft.world.level.block.entity.BlockEntity be) {
             return com.simibubi.create.content.schematics.requirement.ItemRequirement.of(
                     source.defaultBlockState(), be);
+        }
+    }
+
+    private static final class GlowRegisteredWindow extends RegisteredWindow {
+        GlowRegisteredWindow(BlockBehaviour.Properties properties, Block glass, Block source) {
+            super(properties, glass, source);
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+            super.createBlockStateDefinition(builder);
+            builder.add(GlowColors.COLOR);
+        }
+    }
+
+    private static final class GlowRegisteredPipe extends RegisteredPipe {
+        GlowRegisteredPipe(BlockBehaviour.Properties properties, Block glass, FluidPipeBlock source) {
+            super(properties, glass, source);
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+            super.createBlockStateDefinition(builder);
+            builder.add(GlowColors.COLOR);
         }
     }
 }

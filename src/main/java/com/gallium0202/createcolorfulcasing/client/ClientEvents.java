@@ -36,10 +36,13 @@ public final class ClientEvents {
                     (state, face) -> variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.GLASS_PIPE
                             ? state.getValue(com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock.AXIS) != face.getAxis()
                             : !state.getValue(com.simibubi.create.content.fluids.pipes.EncasedPipeBlock.FACING_TO_PROPERTY_MAP.get(face)));
+            var pipeBehaviour = style.glow()
+                    ? new GlowColorCT.Encased(GlowColorCT.casingShifts(source, label))
+                    : new com.simibubi.create.content.decoration.encasing.EncasedCTBehaviour(shift);
             for (var state : variant.block().getStateDefinition().getPossibleStates()) {
                 var location = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
                 event.getModels().computeIfPresent(location, (key, model) -> new VisiblePipeModel(
-                        new GlassCTModel(model, new com.simibubi.create.content.decoration.encasing.EncasedCTBehaviour(shift))));
+                        new GlassCTModel(model, pipeBehaviour)));
             }
         }
         // 原版与附属动力部件使用同一 CT 绑定流程，各自包装自己的烘焙模型。
@@ -54,20 +57,39 @@ public final class ClientEvents {
                     CasingSprites.connected(source, label, style));
             com.simibubi.create.CreateClient.CASING_CONNECTIVITY.make(block, shift,
                     (state, face) -> com.gallium0202.createcolorfulcasing.registry.EncasedFaces.isFullFace(state, face));
-            com.simibubi.create.foundation.block.connected.ConnectedTextureBehaviour behaviour = switch (variant.kind()) {
-                case SHAFT -> new com.simibubi.create.content.decoration.encasing.EncasedCTBehaviour(shift);
-                case COGWHEEL -> {
-                    var sideV = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
-                            com.simibubi.create.foundation.block.connected.AllCTTypes.VERTICAL,
-                            sources.side(source), sources.connectedSide(source));
-                    var sideH = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
-                            com.simibubi.create.foundation.block.connected.AllCTTypes.HORIZONTAL,
-                            sources.side(source), sources.connectedSide(source));
-                    yield new com.simibubi.create.content.kinetics.simpleRelays.encased.EncasedCogCTBehaviour(
-                            shift, net.createmod.catnip.data.Couple.create(sideV, sideH));
-                }
-                case LARGE_COGWHEEL -> new com.simibubi.create.content.kinetics.simpleRelays.encased.EncasedCogCTBehaviour(shift);
-            };
+            com.simibubi.create.foundation.block.connected.ConnectedTextureBehaviour behaviour;
+            if (style.glow()) {
+                var casingShifts = GlowColorCT.casingShifts(source, label);
+                behaviour = switch (variant.kind()) {
+                    case SHAFT -> new GlowColorCT.Encased(casingShifts);
+                    case COGWHEEL -> {
+                        var sideV = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
+                                com.simibubi.create.foundation.block.connected.AllCTTypes.VERTICAL,
+                                sources.side(source), sources.connectedSide(source));
+                        var sideH = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
+                                com.simibubi.create.foundation.block.connected.AllCTTypes.HORIZONTAL,
+                                sources.side(source), sources.connectedSide(source));
+                        yield new GlowColorCT.Cog(casingShifts,
+                                net.createmod.catnip.data.Couple.create(sideV, sideH), false);
+                    }
+                    case LARGE_COGWHEEL -> new GlowColorCT.Cog(casingShifts, null, true);
+                };
+            } else {
+                behaviour = switch (variant.kind()) {
+                    case SHAFT -> new com.simibubi.create.content.decoration.encasing.EncasedCTBehaviour(shift);
+                    case COGWHEEL -> {
+                        var sideV = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
+                                com.simibubi.create.foundation.block.connected.AllCTTypes.VERTICAL,
+                                sources.side(source), sources.connectedSide(source));
+                        var sideH = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
+                                com.simibubi.create.foundation.block.connected.AllCTTypes.HORIZONTAL,
+                                sources.side(source), sources.connectedSide(source));
+                        yield new com.simibubi.create.content.kinetics.simpleRelays.encased.EncasedCogCTBehaviour(
+                                shift, net.createmod.catnip.data.Couple.create(sideV, sideH));
+                    }
+                    case LARGE_COGWHEEL -> new com.simibubi.create.content.kinetics.simpleRelays.encased.EncasedCogCTBehaviour(shift);
+                };
+            }
             for (var state : block.getStateDefinition().getPossibleStates()) {
                 var location = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
                 event.getModels().computeIfPresent(location, (key, model) -> new GlassCTModel(model, behaviour));

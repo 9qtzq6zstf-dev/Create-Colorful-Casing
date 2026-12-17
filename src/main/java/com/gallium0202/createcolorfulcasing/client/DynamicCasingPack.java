@@ -101,9 +101,22 @@ public final class DynamicCasingPack {
             com.gallium0202.createcolorfulcasing.registry.CasingStyle style =
                     DynamicCasings.style(glass);
 
-            put(map, "blockstates/" + name + ".json",
-                    "{\n  \"variants\": {\"\": {\"model\": \""
-                            + CreateColorfulCasing.MODID + ":block/" + name + "\"}}\n}\n");
+            if (style.glow()) {
+                StringBuilder bs = new StringBuilder("{\n  \"variants\": {\n");
+                for (int color = 0; color <= 16; color++) {
+                    if (color > 0) {
+                        bs.append(",\n");
+                    }
+                    bs.append("    \"color=").append(color).append("\": {\"model\": \"")
+                            .append(CreateColorfulCasing.MODID).append(":block/").append(name).append("\"}");
+                }
+                bs.append("\n  }\n}\n");
+                put(map, "blockstates/" + name + ".json", bs.toString());
+            } else {
+                put(map, "blockstates/" + name + ".json",
+                        "{\n  \"variants\": {\"\": {\"model\": \""
+                                + CreateColorfulCasing.MODID + ":block/" + name + "\"}}\n}\n");
+            }
             CasingFaces faces = sources.faces(source);
             StringBuilder tex = new StringBuilder();
             for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
@@ -350,14 +363,30 @@ public final class DynamicCasingPack {
             String ns = CreateColorfulCasing.MODID;
             switch (variant.kind()) {
                 case SHAFT -> {
-                    put(map, "blockstates/" + name + ".json",
-                            "{\n  \"variants\": {\n"
-                                    + "    \"axis=x\": {\"model\": \"" + ns + ":block/" + name
-                                    + "\", \"x\": 90, \"y\": 90, \"uvlock\": true},\n"
-                                    + "    \"axis=y\": {\"model\": \"" + ns + ":block/" + name
-                                    + "\", \"uvlock\": true},\n"
-                                    + "    \"axis=z\": {\"model\": \"" + ns + ":block/" + name
-                                    + "\", \"x\": 90, \"y\": 180, \"uvlock\": true}\n  }\n}\n");
+                    StringBuilder shaftBs = new StringBuilder("{\n  \"variants\": {\n");
+                    boolean firstShaft = true;
+                    for (int color = 0; color < (style.glow() ? 17 : 1); color++) {
+                        String colorPrefix = style.glow() ? "color=" + color + "," : "";
+                        String[] axes = {"x", "y", "z"};
+                        for (String axis : axes) {
+                            if (!firstShaft) {
+                                shaftBs.append(",\n");
+                            }
+                            firstShaft = false;
+                            shaftBs.append("    \"").append(colorPrefix).append("axis=").append(axis)
+                                    .append("\": {\"model\": \"").append(ns).append(":block/").append(name).append("\"");
+                            if (axis.equals("x")) {
+                                shaftBs.append(", \"x\": 90, \"y\": 90, \"uvlock\": true");
+                            } else if (axis.equals("z")) {
+                                shaftBs.append(", \"x\": 90, \"y\": 180, \"uvlock\": true");
+                            } else {
+                                shaftBs.append(", \"uvlock\": true");
+                            }
+                            shaftBs.append("}");
+                        }
+                    }
+                    shaftBs.append("\n  }\n}\n");
+                    put(map, "blockstates/" + name + ".json", shaftBs.toString());
                     put(map, "models/block/" + name + ".json",
                             EncasedModels.build("create_colorful_casing:block/encased_shaft/block",
                                     casing, opening, null, style.renderType(), style.glow()));
@@ -376,27 +405,30 @@ public final class DynamicCasingPack {
                     StringBuilder bs = new StringBuilder("{\n  \"variants\": {\n");
                     String[] axes = {"x", "y", "z"};
                     boolean first = true;
-                    for (String axis : axes) {
-                        for (int top = 0; top < 2; top++) {
-                            for (int bottom = 0; bottom < 2; bottom++) {
-                                if (!first) {
-                                    bs.append(",\n");
+                    for (int color = 0; color < (style.glow() ? 17 : 1); color++) {
+                        String colorPrefix = style.glow() ? "color=" + color + "," : "";
+                        for (String axis : axes) {
+                            for (int top = 0; top < 2; top++) {
+                                for (int bottom = 0; bottom < 2; bottom++) {
+                                    if (!first) {
+                                        bs.append(",\n");
+                                    }
+                                    first = false;
+                                    String suffix = top == 0
+                                            ? (bottom == 0 ? "" : "_bottom")
+                                            : (bottom == 0 ? "_top" : "_top_bottom");
+                                    bs.append("    \"").append(colorPrefix).append("axis=").append(axis)
+                                            .append(",bottom_shaft=").append(bottom != 0)
+                                            .append(",top_shaft=").append(top != 0)
+                                            .append("\": {\"model\": \"").append(ns).append(":block/")
+                                            .append(name).append(suffix).append("\"");
+                                    if (axis.equals("x")) {
+                                        bs.append(", \"x\": 90, \"y\": 90");
+                                    } else if (axis.equals("z")) {
+                                        bs.append(", \"x\": 90, \"y\": 180");
+                                    }
+                                    bs.append("}");
                                 }
-                                first = false;
-                                String suffix = top == 0
-                                        ? (bottom == 0 ? "" : "_bottom")
-                                        : (bottom == 0 ? "_top" : "_top_bottom");
-                                bs.append("    \"axis=").append(axis)
-                                        .append(",bottom_shaft=").append(bottom != 0)
-                                        .append(",top_shaft=").append(top != 0)
-                                        .append("\": {\"model\": \"").append(ns).append(":block/")
-                                        .append(name).append(suffix).append("\"");
-                                if (axis.equals("x")) {
-                                    bs.append(", \"x\": 90, \"y\": 90");
-                                } else if (axis.equals("z")) {
-                                    bs.append(", \"x\": 90, \"y\": 180");
-                                }
-                                bs.append("}");
                             }
                         }
                     }

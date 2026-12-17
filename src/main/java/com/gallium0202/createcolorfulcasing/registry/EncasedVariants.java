@@ -51,16 +51,20 @@ public final class EncasedVariants {
         if (!event.getRegistryKey().equals(Registries.ITEM)) {
             return;
         }
-        Block shaft = new GlassEncasedShaftBlock(
-                BlockBehaviour.Properties.ofFullCopy(AllBlocks.SHAFT.get()).noOcclusion(), () -> glass);
+        boolean glow = DynamicCasings.style(glass) == CasingStyle.GLOW;
+        Block shaft = glow
+                ? new GlowBlocks.Shaft(BlockBehaviour.Properties.ofFullCopy(AllBlocks.SHAFT.get()).noOcclusion(), () -> glass)
+                : new GlassEncasedShaftBlock(BlockBehaviour.Properties.ofFullCopy(AllBlocks.SHAFT.get()).noOcclusion(), () -> glass);
         registerBlock(event, glass, Kind.SHAFT, glassName + Kind.SHAFT.suffix, shaft);
 
-        Block cog = new GlassEncasedCogwheelBlock(
-                BlockBehaviour.Properties.ofFullCopy(AllBlocks.COGWHEEL.get()).noOcclusion(), false, () -> glass);
+        Block cog = glow
+                ? new GlowBlocks.Cogwheel(BlockBehaviour.Properties.ofFullCopy(AllBlocks.COGWHEEL.get()).noOcclusion(), false, () -> glass)
+                : new GlassEncasedCogwheelBlock(BlockBehaviour.Properties.ofFullCopy(AllBlocks.COGWHEEL.get()).noOcclusion(), false, () -> glass);
         registerBlock(event, glass, Kind.COGWHEEL, glassName + Kind.COGWHEEL.suffix, cog);
 
-        Block large = new GlassEncasedCogwheelBlock(
-                BlockBehaviour.Properties.ofFullCopy(AllBlocks.LARGE_COGWHEEL.get()).noOcclusion(), true, () -> glass);
+        Block large = glow
+                ? new GlowBlocks.Cogwheel(BlockBehaviour.Properties.ofFullCopy(AllBlocks.LARGE_COGWHEEL.get()).noOcclusion(), true, () -> glass)
+                : new GlassEncasedCogwheelBlock(BlockBehaviour.Properties.ofFullCopy(AllBlocks.LARGE_COGWHEEL.get()).noOcclusion(), true, () -> glass);
         registerBlock(event, glass, Kind.LARGE_COGWHEEL, glassName + Kind.LARGE_COGWHEEL.suffix, large);
     }
 

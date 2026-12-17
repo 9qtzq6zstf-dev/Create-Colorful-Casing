@@ -98,9 +98,11 @@ public final class AddonKineticVariants {
                         continue;
                     }
                     var properties = BlockBehaviour.Properties.ofFullCopy(template).noOcclusion();
+                    boolean glow = DynamicCasings.style(glass) == CasingStyle.GLOW;
                     Block block = kind == EncasedVariants.Kind.SHAFT
-                            ? new GlassShaft(properties, glass)
-                            : new GlassCog(properties, kind == EncasedVariants.Kind.LARGE_COGWHEEL, glass);
+                            ? (glow ? new GlowGlassShaft(properties, glass) : new GlassShaft(properties, glass))
+                            : (glow ? new GlowGlassCog(properties, kind == EncasedVariants.Kind.LARGE_COGWHEEL, glass)
+                                    : new GlassCog(properties, kind == EncasedVariants.Kind.LARGE_COGWHEEL, glass));
                     var id = BuiltInRegistries.BLOCK.getKey(source);
                     String path = "kinetics/" + id.getNamespace() + "/" + id.getPath() + "/"
                             + BuiltInRegistries.BLOCK.getKey(glass).getPath();
@@ -141,7 +143,7 @@ public final class AddonKineticVariants {
         return new ItemStack(get(state.getBlock()).source());
     }
 
-    private static final class GlassShaft extends EncasedVariants.GlassEncasedShaftBlock {
+    static class GlassShaft extends EncasedVariants.GlassEncasedShaftBlock {
         GlassShaft(BlockBehaviour.Properties properties, Block glass) {
             super(properties, () -> glass);
         }
@@ -169,7 +171,7 @@ public final class AddonKineticVariants {
         }
     }
 
-    private static final class GlassCog extends EncasedVariants.GlassEncasedCogwheelBlock {
+    static class GlassCog extends EncasedVariants.GlassEncasedCogwheelBlock {
         GlassCog(BlockBehaviour.Properties properties, boolean large, Block glass) {
             super(properties, large, () -> glass);
         }
@@ -194,6 +196,30 @@ public final class AddonKineticVariants {
         public com.simibubi.create.content.schematics.requirement.ItemRequirement getRequiredItems(BlockState state, BlockEntity be) {
             return com.simibubi.create.content.schematics.requirement.ItemRequirement.of(
                     get(this).source().defaultBlockState(), be);
+        }
+    }
+
+    private static final class GlowGlassShaft extends GlassShaft {
+        GlowGlassShaft(BlockBehaviour.Properties properties, Block glass) {
+            super(properties, glass);
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+            super.createBlockStateDefinition(builder);
+            builder.add(GlowColors.COLOR);
+        }
+    }
+
+    private static final class GlowGlassCog extends GlassCog {
+        GlowGlassCog(BlockBehaviour.Properties properties, boolean large, Block glass) {
+            super(properties, large, glass);
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+            super.createBlockStateDefinition(builder);
+            builder.add(GlowColors.COLOR);
         }
     }
 }

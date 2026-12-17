@@ -132,8 +132,9 @@ public final class DynamicCasings {
                                      String name, CasingStyle style) {
         ResourceLocation glassId = ResourceLocation.fromNamespaceAndPath(
                 CreateColorfulCasing.MODID, name);
-        Block glass = new GlassCasingBlock(
-                BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS), sourceId, style);
+        Block glass = style == CasingStyle.GLOW
+                ? new GlowBlocks.Casing(BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS), sourceId)
+                : new GlassCasingBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS), sourceId, style);
         net.minecraft.core.Registry.register(BuiltInRegistries.BLOCK, glassId, glass);
         SOURCE_IDS.put(glass, sourceId);
         STYLES.put(glass, style);
