@@ -24,14 +24,30 @@ public final class GlowDyeHandler {
         }
         Level level = event.getLevel();
         BlockState state = level.getBlockState(event.getPos());
+        DyeColor dye = dyeItem.getDyeColor();
+        int color = GlowColors.dyeValue(dye);
+
+        if (state.getBlock() instanceof com.simibubi.create.content.decoration.copycat.CopycatBlock
+                && level.getBlockEntity(event.getPos())
+                        instanceof com.simibubi.create.content.decoration.copycat.CopycatBlockEntity copycat) {
+            BlockState material = copycat.getMaterial();
+            if (GlowColors.isGlow(material) && material.hasProperty(GlowColors.COLOR)) {
+                event.setCanceled(true);
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                if (!level.isClientSide) {
+                    copycat.setMaterial(GlowColors.withColor(material, color));
+                }
+            }
+            return;
+        }
+
         if (!GlowColors.isGlow(state) || !state.hasProperty(GlowColors.COLOR)) {
             return;
         }
-        DyeColor dye = dyeItem.getDyeColor();
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
         if (!level.isClientSide) {
-            level.setBlockAndUpdate(event.getPos(), GlowColors.withColor(state, GlowColors.dyeValue(dye)));
+            level.setBlockAndUpdate(event.getPos(), GlowColors.withColor(state, color));
         }
     }
 }
