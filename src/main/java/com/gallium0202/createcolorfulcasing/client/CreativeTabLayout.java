@@ -74,6 +74,15 @@ public final class CreativeTabLayout {
                         output.accept(marker(null, false, index), CreativeModeTab.TabVisibility.PARENT_TAB_ONLY);
                         index++;
                     }
+                    // 强制在本模组页展示原机壳；有物品时放在组首。
+                    Block sourceBlock = DynamicCasings.source(glass);
+                    if (sourceBlock != null) {
+                        ItemStack sourceStack = new ItemStack(sourceBlock);
+                        if (!sourceStack.isEmpty()) {
+                            output.accept(sourceStack);
+                            index++;
+                        }
+                    }
                     currentSource = source;
                 }
                 output.accept(new ItemStack(glass));
