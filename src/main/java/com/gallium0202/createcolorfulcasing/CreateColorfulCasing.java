@@ -46,11 +46,6 @@ public class CreateColorfulCasing {
         modEventBus.addListener(com.gallium0202.createcolorfulcasing.registry.EncasingVariants::register);
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->
                 event.enqueueWork(com.gallium0202.createcolorfulcasing.registry.AddonPipeVariants::setup));
-        modEventBus.addListener((net.neoforged.neoforge.registries.RegisterEvent event) -> {
-            if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.ITEM)) {
-                DynamicCasings.registerLegacyAliases(event);
-            }
-        });
         modEventBus.addListener(com.gallium0202.createcolorfulcasing.registry.DynamicDataPack::register);
         modEventBus.addListener(
                 com.gallium0202.createcolorfulcasing.registry.EncasedVariants::addToCreate);

@@ -23,7 +23,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import net.neoforged.neoforgespi.language.IModFileInfo;
 import net.neoforged.neoforgespi.locating.IModFile;
@@ -32,7 +31,7 @@ import net.neoforged.neoforgespi.locating.IModFile;
  * 扫描所有已安装 mod 的 {@code assets/<ns>/blockstates/*_casing.json}，
  * 为每个机壳动态注册玻璃版本。
  *
- * <p>不依赖方块是否已经注册（因此不受模组加载顺序影响），也不依赖标签。</p>
+ * <p>在来源方块注册完毕后核对真实注册项，不为只有资源、未注册的废案生成变体。</p>
  */
 public final class DynamicCasings {
     /** 玻璃机壳 -> 源机壳 id */
@@ -42,9 +41,9 @@ public final class DynamicCasings {
     private record SourceStyle(ResourceLocation source, CasingStyle style) {}
     private static final Map<SourceStyle, Block> GLASS_BY_SOURCE_STYLE = new java.util.HashMap<>();
     /** 动态生成的物品（供创造栏使用） */
-    public static final List<DeferredItem<? extends Item>> ITEMS = new ArrayList<>();
+    public static final List<java.util.function.Supplier<? extends Item>> ITEMS = new ArrayList<>();
+    private static boolean registered;
 
-    private static final Map<String, Set<String>> LEGACY_NAMES = new java.util.LinkedHashMap<>();
 
     private DynamicCasings() {
     }
@@ -93,9 +92,12 @@ public final class DynamicCasings {
     }
 
     public static void onRegisterBlocks(RegisterEvent event) {
-        if (!event.getRegistryKey().equals(Registries.BLOCK)) {
+        // NeoForge 按 BLOCK、ITEM 顺序完成各模组事件，此时来源 BLOCK 已全部注册且注册表尚未冻结。
+        // 与现有包壳工厂相同，在 ITEM 阶段创建独立方块，再直接注册对应物品。
+        if (!event.getRegistryKey().equals(Registries.ITEM) || registered) {
             return;
         }
+        registered = true;
         List<ResourceLocation> sourceIds = scanCasingIds();
         sourceIds.sort(java.util.Comparator.comparing(ResourceLocation::toString));
         for (ResourceLocation sourceId : sourceIds) {
@@ -103,15 +105,11 @@ public final class DynamicCasings {
                 continue;
             }
             String name = CasingNames.glassPath(sourceId.getNamespace(), sourceId.getPath());
-            String legacy = CasingNames.legacyPath(sourceId.getPath());
-            addLegacyName(legacy, name);
-            addLegacyName(sourceId.getNamespace() + "_" + legacy, name);
             String base = name.substring(0, name.length() - "_glass_casing".length());
             for (CasingStyle style : CasingStyle.values()) {
                 registerGlass(event, sourceId, base + style.registrySuffix(), style);
             }
         }
-        registerLegacyAliases(event);
         HiddenCasings.load();
         if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
             com.gallium0202.createcolorfulcasing.client.CasingCT.registerAll();
@@ -133,64 +131,13 @@ public final class DynamicCasings {
                 CreateColorfulCasing.MODID, name);
         Block glass = new GlassCasingBlock(
                 BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS), sourceId, style);
-        event.register(Registries.BLOCK, glassId, () -> glass);
+        net.minecraft.core.Registry.register(BuiltInRegistries.BLOCK, glassId, glass);
         SOURCE_IDS.put(glass, sourceId);
         STYLES.put(glass, style);
         GLASS_BY_SOURCE_STYLE.put(new SourceStyle(sourceId, style), glass);
-        ITEMS.add(CreateColorfulCasing.ITEMS.register(name,
-                () -> new GlassCasingItem((GlassCasingBlock) glass, new Item.Properties())));
-    }
-
-    private static void addLegacyName(String legacy, String canonical) {
-        LEGACY_NAMES.computeIfAbsent(legacy, key -> new LinkedHashSet<>()).add(canonical);
-    }
-
-    /** 旧的短名称仅在来源唯一时迁移；有歧义的名称不能安全猜测。 */
-    public static void registerLegacyAliases(RegisterEvent event) {
-        boolean blocks = event.getRegistryKey().equals(Registries.BLOCK);
-        boolean items = event.getRegistryKey().equals(Registries.ITEM);
-        if (!blocks && !items) {
-            return;
-        }
-        String[] suffixes = blocks
-                ? new String[]{"", "_encased_shaft", "_encased_cogwheel", "_encased_large_cogwheel",
-                        "_glass_encased_pipe", "_glass_encased_window_pipe"}
-                : new String[]{"", "_glass_encased_pipe", "_glass_encased_window_pipe"};
-        LEGACY_NAMES.forEach((legacy, targets) -> {
-            if (targets.size() != 1) {
-                if (blocks) {
-                    CreateColorfulCasing.LOGGER.warn(
-                            "[DynamicCasings] 旧 ID {} 来源不唯一，无法自动迁移: {}", legacy, targets);
-                }
-                return;
-            }
-            String target = targets.iterator().next();
-            for (String suffix : suffixes) {
-                ResourceLocation from = ResourceLocation.fromNamespaceAndPath(
-                        CreateColorfulCasing.MODID, legacy + suffix);
-                ResourceLocation to = ResourceLocation.fromNamespaceAndPath(
-                        CreateColorfulCasing.MODID, target + suffix);
-                if (blocks) {
-                    BuiltInRegistries.BLOCK.addAlias(from, to);
-                } else {
-                    BuiltInRegistries.ITEM.addAlias(from, to);
-                }
-            }
-        });
-    }
-
-    public static void registerLegacyAliasesForBlocks() {
-        String[] suffixes = {"_encased_shaft", "_encased_cogwheel", "_encased_large_cogwheel",
-                "_glass_encased_pipe", "_glass_encased_window_pipe"};
-        LEGACY_NAMES.forEach((legacy, targets) -> {
-            if (targets.size() == 1) {
-                for (String suffix : suffixes) {
-                    BuiltInRegistries.BLOCK.addAlias(ResourceLocation.fromNamespaceAndPath(
-                            CreateColorfulCasing.MODID, legacy + suffix), ResourceLocation.fromNamespaceAndPath(
-                            CreateColorfulCasing.MODID, targets.iterator().next() + suffix));
-                }
-            }
-        });
+        Item item = new GlassCasingItem((GlassCasingBlock) glass, new Item.Properties());
+        event.register(Registries.ITEM, glassId, () -> item);
+        ITEMS.add(() -> item);
     }
 
     // ---------------- 扫描 ----------------
@@ -349,10 +296,23 @@ public final class DynamicCasings {
     public static java.nio.file.Path findResource(String namespace, String path) {
         try {
             IModFileInfo info = ModList.get().getModFileById(namespace);
-            if (info == null) {
-                return null;
+            if (info != null) {
+                Path candidate = info.getFile().findResource(path);
+                if (Files.isRegularFile(candidate)) {
+                    return candidate;
+                }
             }
-            return info.getFile().findResource(path);
+            // 资源命名空间不一定等于 mod ID，保留既有优先来源后检查其他模组资源根。
+            for (IModFileInfo other : ModList.get().getModFiles()) {
+                if (other == info) {
+                    continue;
+                }
+                Path candidate = other.getFile().findResource(path);
+                if (Files.isRegularFile(candidate)) {
+                    return candidate;
+                }
+            }
+            return null;
         } catch (Exception e) {
             return null;
         }
@@ -380,7 +340,53 @@ public final class DynamicCasings {
                 scanJar(path, ids);
             }
         }
-        return new ArrayList<>(ids);
+        Map<ResourceLocation, Boolean> opacity = new java.util.HashMap<>();
+        List<ResourceLocation> accepted = new ArrayList<>();
+        for (ResourceLocation id : ids) {
+            if (BuiltInRegistries.BLOCK.getOptional(id).isEmpty() || !shouldGenerate(id)) {
+                continue;
+            }
+            try {
+                String primary = primaryTexture(id);
+                if (primary == null) {
+                    continue;
+                }
+                ResourceLocation texture = primary.contains(":") ? ResourceLocation.parse(primary)
+                        : ResourceLocation.fromNamespaceAndPath(id.getNamespace(), primary);
+                if (opacity.computeIfAbsent(texture, DynamicCasings::confirmedOpaque)) {
+                    accepted.add(id);
+                }
+            } catch (RuntimeException e) {
+                CreateColorfulCasing.LOGGER.debug("[DynamicCasings] 跳过无法确认资源的候选: {}", id, e);
+            }
+        }
+        return accepted;
+    }
+
+    /** 自动发现采用严格规则；公共 textureOpaque 的历史异常回退语义保持不变。 */
+    private static boolean confirmedOpaque(ResourceLocation texture) {
+        Path png = findResource(texture.getNamespace(),
+                "assets/" + texture.getNamespace() + "/textures/" + texture.getPath() + ".png");
+        if (png == null) {
+            return false;
+        }
+        try (var in = Files.newInputStream(png)) {
+            var image = javax.imageio.ImageIO.read(in);
+            if (image == null) {
+                return false;
+            }
+            for (int y = 0; y < image.getHeight(); y++) {
+                for (int x = 0; x < image.getWidth(); x++) {
+                    if ((image.getRGB(x, y) >>> 24) != 255) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            CreateColorfulCasing.LOGGER.debug("[DynamicCasings] 无法确认贴图透明度: {}", texture, e);
+            return false;
+        }
     }
 
     private static void scanDirectory(Path root, Set<ResourceLocation> ids) {
@@ -406,9 +412,10 @@ public final class DynamicCasings {
                     continue;
                 }
                 String entryName = entry.getName();
-                if (entryName.startsWith("assets/")) {
-                    entryName = entryName.substring("assets/".length());
+                if (!entryName.startsWith("assets/")) {
+                    continue;
                 }
+                entryName = entryName.substring("assets/".length());
                 accept(entryName, ids);
             }
         } catch (IOException ignored) {
@@ -417,7 +424,7 @@ public final class DynamicCasings {
 
     /** rel 形如 <ns>/blockstates/xxx_casing.json */
     private static void accept(String rel, Set<ResourceLocation> ids) {
-        String[] parts = rel.split("/");
+        String[] parts = rel.split("/", 3);
         if (parts.length != 3 || !"blockstates".equals(parts[1])) {
             return;
         }
@@ -438,22 +445,9 @@ public final class DynamicCasings {
         if (!lower.endsWith("_casing")) {
             return;
         }
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, path);
-        String primary = primaryTexture(id);
-        if (primary == null) {
-            return;
-        }
-        ResourceLocation tex = primary.contains(":")
-                ? ResourceLocation.parse(primary)
-                : ResourceLocation.fromNamespaceAndPath(ns, primary);
-        if (findResource(tex.getNamespace(),
-                "assets/" + tex.getNamespace() + "/textures/" + tex.getPath() + ".png") == null) {
-            return;
-        }
-        if (textureOpaque(id)) {
+        ResourceLocation id = ResourceLocation.tryBuild(ns, path);
+        if (id != null) {
             ids.add(id);
-        } else {
-            CreateColorfulCasing.LOGGER.debug("[DynamicCasings] 跳过半透明机壳: {}", id);
         }
     }
 }
