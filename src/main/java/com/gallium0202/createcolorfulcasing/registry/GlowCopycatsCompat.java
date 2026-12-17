@@ -22,6 +22,11 @@ public final class GlowCopycatsCompat {
 
     public static boolean tryDye(Level level, BlockPos pos, BlockState state,
                                  BlockHitResult hit, int color) {
+        return trySetColor(level, pos, state, hit, color);
+    }
+
+    public static boolean trySetColor(Level level, BlockPos pos, BlockState state,
+                                      BlockHitResult hit, int color) {
         if (!ModList.get().isLoaded("copycats")) {
             return false;
         }

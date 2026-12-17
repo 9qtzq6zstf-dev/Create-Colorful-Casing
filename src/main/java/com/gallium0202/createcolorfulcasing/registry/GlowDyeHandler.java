@@ -5,6 +5,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -19,13 +20,15 @@ public final class GlowDyeHandler {
             return;
         }
         ItemStack stack = event.getItemStack();
-        if (!(stack.getItem() instanceof DyeItem dyeItem)) {
+        Level level = event.getLevel();
+        boolean hasWater = com.simibubi.create.content.fluids.transfer.GenericItemEmptying
+                .emptyItem(level, stack, true).getFirst().getFluid().isSame(Fluids.WATER);
+        DyeItem dyeItem = stack.getItem() instanceof DyeItem dye ? dye : null;
+        if (dyeItem == null && !hasWater) {
             return;
         }
-        Level level = event.getLevel();
         BlockState state = level.getBlockState(event.getPos());
-        DyeColor dye = dyeItem.getDyeColor();
-        int color = GlowColors.dyeValue(dye);
+        int color = dyeItem == null ? 0 : GlowColors.dyeValue(dyeItem.getDyeColor());
 
         if (state.getBlock() instanceof com.simibubi.create.content.decoration.copycat.CopycatBlock
                 && level.getBlockEntity(event.getPos())
