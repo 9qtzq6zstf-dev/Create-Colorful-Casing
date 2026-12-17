@@ -160,6 +160,7 @@ public final class AddonPipeVariants {
                                     event.getUseOnContext().getClickedFace(), event.getPos(),
                                     event.getUseOnContext().isInside()));
                 }
+                GlowColors.applyOffhandDye(level, event.getPos(), level.getBlockState(event.getPos()), event.getPlayer());
                 ((EncasableBlock) AllBlocks.FLUID_PIPE.get()).playEncaseSound(level, event.getPos());
             }
             event.cancelWithResult(net.minecraft.world.ItemInteractionResult.SUCCESS);

@@ -20,6 +20,21 @@ public final class GlowCopycatsCompat {
     private GlowCopycatsCompat() {
     }
 
+    public static boolean isCopycat(Level level, BlockPos pos) {
+        if (!ModList.get().isLoaded("copycats")) {
+            return false;
+        }
+        BlockEntity be = level.getBlockEntity(pos);
+        if (be == null) {
+            return false;
+        }
+        try {
+            return Class.forName(ICCE).isInstance(be);
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
+    }
+
     public static boolean tryDye(Level level, BlockPos pos, BlockState state,
                                  BlockHitResult hit, int color) {
         return trySetColor(level, pos, state, hit, color);

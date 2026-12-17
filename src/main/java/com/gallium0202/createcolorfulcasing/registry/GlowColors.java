@@ -1,6 +1,10 @@
 package com.gallium0202.createcolorfulcasing.registry;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -68,5 +72,19 @@ public final class GlowColors {
 
     public static boolean sameColor(BlockState a, BlockState b) {
         return color(a) == color(b);
+    }
+
+    /** 若玩家副手拿着染料，把当前辉光状态立即染成对应颜色。 */
+    public static void applyOffhandDye(Level level, BlockPos pos, BlockState state, Player player) {
+        if (level == null || level.isClientSide || player == null) {
+            return;
+        }
+        if (!(player.getOffhandItem().getItem() instanceof DyeItem dye)) {
+            return;
+        }
+        if (!isGlow(state) || !state.hasProperty(COLOR)) {
+            return;
+        }
+        level.setBlockAndUpdate(pos, withColor(state, dyeValue(dye.getDyeColor())));
     }
 }

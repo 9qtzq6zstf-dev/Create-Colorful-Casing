@@ -46,6 +46,7 @@ public final class GlassPipeEncaseHandler {
                                 target.getValue(GlassFluidPipeBlock.ALT))
                         .setValue(BlockStateProperties.WATERLOGGED,
                                  target.getValue(BlockStateProperties.WATERLOGGED)));
+                GlowColors.applyOffhandDye(level, event.getPos(), level.getBlockState(event.getPos()), event.getPlayer());
                 ((EncasableBlock) AllBlocks.FLUID_PIPE.get()).playEncaseSound(level, event.getPos());
             }
             event.cancelWithResult(ItemInteractionResult.SUCCESS);

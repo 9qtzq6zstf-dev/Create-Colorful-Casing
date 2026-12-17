@@ -11,18 +11,29 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeItem;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-/** 副手染料辅助放置：直接放置辉光方块或给伪装方块放入辉光材料时自动带上颜色。 */
+/** 副手染料辅助放置：普通放置/包壳立即染色；Copycat 材质写入后补色。 */
 public final class GlowPlacementHandler {
     private static final List<Pending> PENDING = new ArrayList<>();
 
     private GlowPlacementHandler() {
+    }
+
+    /** 普通方块放置完成时立即补色，不再走 tick 延迟。 */
+    public static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        if (!(event.getEntity() instanceof Player player)
+                || event.isCanceled()
+                || !(event.getLevel() instanceof Level level)) {
+            return;
+        }
+        BlockState placed = event.getPlacedBlock();
+        GlowColors.applyOffhandDye(level, event.getPos(), placed, player);
     }
 
     public static void onRightClick(PlayerInteractEvent.RightClickBlock event) {
@@ -37,10 +48,14 @@ public final class GlowPlacementHandler {
         if (!GlowColors.isGlow(itemState)) {
             return;
         }
+        Level level = event.getLevel();
+        BlockState clicked = level.getBlockState(event.getPos());
+        if (!(clicked.getBlock() instanceof CopycatBlock)
+                && !GlowCopycatsCompat.isCopycat(level, event.getPos())) {
+            return;
+        }
         int color = GlowColors.dyeValue(dye.getDyeColor());
-        BlockPos placedPos = event.getPos().relative(event.getFace());
-        PENDING.add(new Pending(event.getLevel(), event.getPos(), placedPos,
-                event.getLevel().getBlockState(placedPos), event.getHitVec(), color));
+        PENDING.add(new Pending(level, event.getPos(), event.getHitVec(), color));
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
@@ -61,29 +76,18 @@ public final class GlowPlacementHandler {
     private static final class Pending {
         private final Level level;
         private final BlockPos clickedPos;
-        private final BlockPos placedPos;
-        private final BlockState beforePlaced;
         private final BlockHitResult hit;
         private final int color;
-        private int ticks = 2;
+        private int ticks = 1;
 
-        private Pending(Level level, BlockPos clickedPos, BlockPos placedPos,
-                        BlockState beforePlaced, BlockHitResult hit, int color) {
+        private Pending(Level level, BlockPos clickedPos, BlockHitResult hit, int color) {
             this.level = level;
             this.clickedPos = clickedPos;
-            this.placedPos = placedPos;
-            this.beforePlaced = beforePlaced;
             this.hit = hit;
             this.color = color;
         }
 
         private void apply() {
-            BlockState placed = level.getBlockState(placedPos);
-            if (GlowColors.isGlow(placed) && placed.hasProperty(GlowColors.COLOR)
-                    && !placed.equals(beforePlaced)) {
-                level.setBlockAndUpdate(placedPos, GlowColors.withColor(placed, color));
-            }
-
             BlockState clicked = level.getBlockState(clickedPos);
             if (clicked.getBlock() instanceof CopycatBlock
                     && level.getBlockEntity(clickedPos) instanceof CopycatBlockEntity copycat) {

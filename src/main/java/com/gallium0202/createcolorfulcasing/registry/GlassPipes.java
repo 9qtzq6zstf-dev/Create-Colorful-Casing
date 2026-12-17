@@ -118,6 +118,16 @@ public final class GlassPipes {
 
     public static class GlassEncasedPipeBlock extends EncasedPipeBlock implements WeatheringGlass {
         @Override
+        public void handleEncasing(BlockState state, Level level, BlockPos pos,
+                                   net.minecraft.world.item.ItemStack heldItem,
+                                   net.minecraft.world.entity.player.Player player,
+                                   net.minecraft.world.InteractionHand hand,
+                                   net.minecraft.world.phys.BlockHitResult ray) {
+            super.handleEncasing(state, level, pos, heldItem, player, hand, ray);
+            GlowColors.applyOffhandDye(level, pos, level.getBlockState(pos), player);
+        }
+
+        @Override
         public int getLightEmission(BlockState state, net.minecraft.world.level.BlockGetter level,
                                     net.minecraft.core.BlockPos pos) {
             return DynamicCasings.style(getCasing()) == CasingStyle.GLOW

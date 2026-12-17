@@ -57,6 +57,8 @@ public class CreateColorfulCasing {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.gallium0202.createcolorfulcasing.registry.GlowPlacementHandler::onRightClick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                com.gallium0202.createcolorfulcasing.registry.GlowPlacementHandler::onPlace);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.gallium0202.createcolorfulcasing.registry.GlowPlacementHandler::onServerTick);
     }
 }

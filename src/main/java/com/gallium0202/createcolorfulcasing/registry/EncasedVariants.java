@@ -82,6 +82,17 @@ public final class EncasedVariants {
     /** 复用 Create 的 BE 类型，保持飞轮渲染；validBlocks 里补上我们的方块。 */
     public static class GlassEncasedShaftBlock extends EncasedShaftBlock {
         @Override
+        public void handleEncasing(BlockState state, net.minecraft.world.level.Level level,
+                                   net.minecraft.core.BlockPos pos,
+                                   net.minecraft.world.item.ItemStack heldItem,
+                                   net.minecraft.world.entity.player.Player player,
+                                   net.minecraft.world.InteractionHand hand,
+                                   net.minecraft.world.phys.BlockHitResult ray) {
+            super.handleEncasing(state, level, pos, heldItem, player, hand, ray);
+            GlowColors.applyOffhandDye(level, pos, level.getBlockState(pos), player);
+        }
+
+        @Override
         public int getLightEmission(BlockState state, net.minecraft.world.level.BlockGetter level,
                                     net.minecraft.core.BlockPos pos) {
             return DynamicCasings.style(getCasing()) == CasingStyle.GLOW
@@ -131,6 +142,17 @@ public final class EncasedVariants {
     }
 
     public static class GlassEncasedCogwheelBlock extends EncasedCogwheelBlock {
+        @Override
+        public void handleEncasing(BlockState state, net.minecraft.world.level.Level level,
+                                   net.minecraft.core.BlockPos pos,
+                                   net.minecraft.world.item.ItemStack heldItem,
+                                   net.minecraft.world.entity.player.Player player,
+                                   net.minecraft.world.InteractionHand hand,
+                                   net.minecraft.world.phys.BlockHitResult ray) {
+            super.handleEncasing(state, level, pos, heldItem, player, hand, ray);
+            GlowColors.applyOffhandDye(level, pos, level.getBlockState(pos), player);
+        }
+
         @Override
         public int getLightEmission(BlockState state, net.minecraft.world.level.BlockGetter level,
                                     net.minecraft.core.BlockPos pos) {
