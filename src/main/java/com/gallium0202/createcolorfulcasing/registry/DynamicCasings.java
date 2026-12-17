@@ -122,6 +122,9 @@ public final class DynamicCasings {
         if ("create_mixed_casing".equals(sourceId.getNamespace())) {
             return "iron_casing".equals(sourceId.getPath());
         }
+        if ("createpropulsion".equals(sourceId.getNamespace())) {
+            return "platinum_casing".equals(sourceId.getPath());
+        }
         return true;
     }
 
