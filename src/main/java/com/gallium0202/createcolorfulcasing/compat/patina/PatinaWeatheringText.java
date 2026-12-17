@@ -19,8 +19,7 @@ public final class PatinaWeatheringText {
             return Optional.empty();
         }
         try {
-            Class<?> patina = Class.forName("io.github.mechtasnezhevna.createpatina.block.PatinaBlock");
-            if (!patina.isInstance(source)) {
+            if (!PatinaBlockAccess.supports(source)) {
                 return Optional.empty();
             }
             // Patina 会给管道父类注入固定 UNAFFECTED 的 getType，附属子类也会继承。
@@ -30,7 +29,7 @@ public final class PatinaWeatheringText {
                     .noneMatch(action -> WeatheringCompat.transform(source, action).isPresent())) {
                 return Optional.empty();
             }
-            Object type = patina.getMethod("getType").invoke(source);
+            Object type = PatinaBlockAccess.type(source);
             if (type instanceof Enum<?> weatheringType) {
                 return Optional.of(Component.translatable("gui.createpatina.weathering_type."
                         + weatheringType.name().toLowerCase(Locale.ROOT)));

@@ -185,16 +185,15 @@ public final class EncasedVariants {
             }
 
             // 所有已注册变体都要补进 BE 的 validBlocks，避免旧存档里残留方块报错
-            for (Variant variant : VARIANTS) {
-                if (AddonKineticVariants.get(variant.block()) != null) {
-                    continue;
-                }
-                switch (variant.kind()) {
-                    case SHAFT -> addValid(AllBlockEntityTypes.ENCASED_SHAFT.get(), variant.block());
-                    case COGWHEEL -> addValid(AllBlockEntityTypes.ENCASED_COGWHEEL.get(), variant.block());
-                    case LARGE_COGWHEEL -> addValid(
-                            AllBlockEntityTypes.ENCASED_LARGE_COGWHEEL.get(), variant.block());
-                }
+            for (Kind kind : Kind.values()) {
+                BlockEntityType<?> type = switch (kind) {
+                    case SHAFT -> AllBlockEntityTypes.ENCASED_SHAFT.get();
+                    case COGWHEEL -> AllBlockEntityTypes.ENCASED_COGWHEEL.get();
+                    case LARGE_COGWHEEL -> AllBlockEntityTypes.ENCASED_LARGE_COGWHEEL.get();
+                };
+                com.gallium0202.createcolorfulcasing.util.BlockEntitySupport.addAll(type, VARIANTS.stream()
+                        .filter(v -> v.kind() == kind && AddonKineticVariants.get(v.block()) == null)
+                        .map(Variant::block).toList());
             }
 
             int added = 0;
@@ -211,19 +210,16 @@ public final class EncasedVariants {
                         EncasingRegistry.addVariant(
                                 (Block & EncasableBlock) AllBlocks.SHAFT.get(),
                                 (Block & EncasedBlock) variant.block());
-                        addValid(AllBlockEntityTypes.ENCASED_SHAFT.get(), variant.block());
                     }
                     case COGWHEEL -> {
                         EncasingRegistry.addVariant(
                                 (Block & EncasableBlock) AllBlocks.COGWHEEL.get(),
                                 (Block & EncasedBlock) variant.block());
-                        addValid(AllBlockEntityTypes.ENCASED_COGWHEEL.get(), variant.block());
                     }
                     case LARGE_COGWHEEL -> {
                         EncasingRegistry.addVariant(
                                 (Block & EncasableBlock) AllBlocks.LARGE_COGWHEEL.get(),
                                 (Block & EncasedBlock) variant.block());
-                        addValid(AllBlockEntityTypes.ENCASED_LARGE_COGWHEEL.get(), variant.block());
                     }
                 }
                 added++;
@@ -233,18 +229,4 @@ public final class EncasedVariants {
         });
     }
 
-    private static void addValid(BlockEntityType<?> type, Block block) {
-        try {
-            java.lang.reflect.Field field = BlockEntityType.class.getDeclaredField("validBlocks");
-            field.setAccessible(true);
-            @SuppressWarnings("unchecked")
-            java.util.Set<Block> current = (java.util.Set<Block>) field.get(type);
-            java.util.Set<Block> mutable = new java.util.HashSet<>(current);
-            mutable.add(block);
-            field.set(type, java.util.Collections.unmodifiableSet(mutable));
-        } catch (Exception e) {
-            com.gallium0202.createcolorfulcasing.CreateColorfulCasing.LOGGER.warn(
-                    "[EncasedVariants] 无法把 {} 加入 {} 的 validBlocks", block, type, e);
-        }
-    }
 }

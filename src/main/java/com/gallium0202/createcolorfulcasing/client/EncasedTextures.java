@@ -58,18 +58,29 @@ public final class EncasedTextures {
         if (texture == null) {
             return null;
         }
+        if (texture.startsWith("#")) {
+            return null;
+        }
         ResourceLocation id = texture.contains(":")
                 ? ResourceLocation.parse(texture)
                 : ResourceLocation.fromNamespaceAndPath(
                         BuiltInRegistries.BLOCK.getKey(encased).getNamespace(), texture);
-        if (!connected) {
-            return id;
-        }
         String path = id.getPath();
-        if (path.endsWith("_connected")) {
-            return id;
+        String plainPath = path.endsWith("_connected")
+                ? path.substring(0, path.length() - "_connected".length()) : path;
+        ResourceLocation plainId = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), plainPath);
+        ResourceLocation connectedId = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), plainPath + "_connected");
+        // 成对选择，避免普通面和连接面来自不同材质；缺任意一张则使用完整回退对。
+        if (!textureExists(plainId) || !textureExists(connectedId)) {
+            return null;
         }
-        return ResourceLocation.fromNamespaceAndPath(id.getNamespace(), path + "_connected");
+        return connected ? connectedId : plainId;
+    }
+
+    private static boolean textureExists(ResourceLocation texture) {
+        Path path = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.findResource(
+                texture.getNamespace(), "assets/" + texture.getNamespace() + "/textures/" + texture.getPath() + ".png");
+        return path != null && Files.isRegularFile(path);
     }
 
     private static Block findEncased(Block source) {

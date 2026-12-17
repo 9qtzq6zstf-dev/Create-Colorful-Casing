@@ -93,10 +93,12 @@ public final class GlassPipes {
     /** 复用 Create 的 BE 与包壳注册表。 */
     public static void addToCreate(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            com.gallium0202.createcolorfulcasing.util.BlockEntitySupport.addAll(
+                    AllBlockEntityTypes.ENCASED_FLUID_PIPE.get(), VARIANTS.stream().map(Variant::normal).toList());
+            com.gallium0202.createcolorfulcasing.util.BlockEntitySupport.addAll(
+                    AllBlockEntityTypes.GLASS_FLUID_PIPE.get(), VARIANTS.stream().map(Variant::window).toList());
             for (Variant variant : VARIANTS) {
                 // 隐藏只限制新套壳；存档中的所有变体仍须能加载方块实体。
-                addValid(AllBlockEntityTypes.ENCASED_FLUID_PIPE.get(), variant.normal());
-                addValid(AllBlockEntityTypes.GLASS_FLUID_PIPE.get(), variant.window());
                 if (!DynamicCasings.isActive(variant.glass())) {
                     continue;
                 }
@@ -108,20 +110,6 @@ public final class GlassPipes {
         });
     }
 
-    static void addValid(BlockEntityType<?> type, Block block) {
-        try {
-            java.lang.reflect.Field field = BlockEntityType.class.getDeclaredField("validBlocks");
-            field.setAccessible(true);
-            @SuppressWarnings("unchecked")
-            java.util.Set<Block> current = (java.util.Set<Block>) field.get(type);
-            java.util.Set<Block> mutable = new java.util.HashSet<>(current);
-            mutable.add(block);
-            field.set(type, java.util.Collections.unmodifiableSet(mutable));
-        } catch (Exception e) {
-            CreateColorfulCasing.LOGGER.warn("[GlassPipes] 无法把 {} 加入 {} 的 validBlocks",
-                    block, type, e);
-        }
-    }
 
     public static class GlassEncasedPipeBlock extends EncasedPipeBlock implements WeatheringGlass {
         @Override

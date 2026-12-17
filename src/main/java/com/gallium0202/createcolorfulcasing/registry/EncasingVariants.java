@@ -41,6 +41,8 @@ public final class EncasingVariants {
         if (!event.getRegistryKey().equals(Registries.ITEM) || registered) {
             return;
         }
+        // 显式保证来源确认和玻璃机壳注册先于包壳目录，不依赖监听器注册顺序。
+        DynamicCasings.onRegisterBlocks(event);
         registered = true;
         // 所有来源方块此时已注册；使用原有路径工厂以保持存档 ID。
         var glasses = DynamicCasings.SOURCE_IDS.keySet().stream().sorted(java.util.Comparator.comparing(
@@ -76,7 +78,6 @@ public final class EncasingVariants {
                 throw new IllegalStateException("Duplicate encasing variant: " + v);
             }
         });
-        DynamicCasings.registerLegacyAliasesForBlocks();
     }
 
     public static Variant get(Block block) {

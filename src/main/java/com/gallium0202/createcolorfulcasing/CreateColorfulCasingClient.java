@@ -10,6 +10,9 @@ import net.neoforged.fml.common.Mod;
 @Mod(value = CreateColorfulCasing.MODID, dist = Dist.CLIENT)
 public class CreateColorfulCasingClient {
     public CreateColorfulCasingClient(IEventBus modEventBus) {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) ->
+                        com.gallium0202.createcolorfulcasing.registry.WaxingLookup.invalidate());
         modEventBus.addListener(ClientEvents::onClientSetup);
         modEventBus.addListener(ClientEvents::registerRenderers);
         modEventBus.addListener(ClientEvents::onBakingCompleted);

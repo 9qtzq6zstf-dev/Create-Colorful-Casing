@@ -21,12 +21,13 @@ public final class ClientEvents {
     }
 
     public static void onModifyBakingResult(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
+        CasingSourceCache sources = new CasingSourceCache();
         for (var variant : com.gallium0202.createcolorfulcasing.registry.EncasingVariants.all()) {
             if (!variant.pipe()) {
                 continue;
             }
             var source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.source(variant.glass());
-            var label = CasingFaces.resolve(source).group(net.minecraft.core.Direction.UP);
+            var label = sources.faces(source).group(net.minecraft.core.Direction.UP);
             var style = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.style(variant.glass());
             var shift = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
                     com.simibubi.create.foundation.block.connected.AllCTTypes.OMNIDIRECTIONAL,
@@ -46,23 +47,25 @@ public final class ClientEvents {
             var block = variant.block();
             var source = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.source(variant.glass());
             var style = com.gallium0202.createcolorfulcasing.registry.DynamicCasings.style(variant.glass());
-            var label = CasingFaces.resolve(source).group(net.minecraft.core.Direction.UP);
+            var label = sources.faces(source).group(net.minecraft.core.Direction.UP);
             var shift = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
                     com.simibubi.create.foundation.block.connected.AllCTTypes.OMNIDIRECTIONAL,
                     CasingSprites.plain(source, label, style),
                     CasingSprites.connected(source, label, style));
             com.simibubi.create.CreateClient.CASING_CONNECTIVITY.make(block, shift,
                     (state, face) -> com.gallium0202.createcolorfulcasing.registry.EncasedFaces.isFullFace(state, face));
-            var sideV = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
-                    com.simibubi.create.foundation.block.connected.AllCTTypes.VERTICAL,
-                    CasingSprites.encasedSide(source), CasingSprites.encasedSideConnected(source));
-            var sideH = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
-                    com.simibubi.create.foundation.block.connected.AllCTTypes.HORIZONTAL,
-                    CasingSprites.encasedSide(source), CasingSprites.encasedSideConnected(source));
             com.simibubi.create.foundation.block.connected.ConnectedTextureBehaviour behaviour = switch (variant.kind()) {
                 case SHAFT -> new com.simibubi.create.content.decoration.encasing.EncasedCTBehaviour(shift);
-                case COGWHEEL -> new com.simibubi.create.content.kinetics.simpleRelays.encased.EncasedCogCTBehaviour(
-                        shift, net.createmod.catnip.data.Couple.create(sideV, sideH));
+                case COGWHEEL -> {
+                    var sideV = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
+                            com.simibubi.create.foundation.block.connected.AllCTTypes.VERTICAL,
+                            sources.side(source), sources.connectedSide(source));
+                    var sideH = com.simibubi.create.foundation.block.connected.CTSpriteShifter.getCT(
+                            com.simibubi.create.foundation.block.connected.AllCTTypes.HORIZONTAL,
+                            sources.side(source), sources.connectedSide(source));
+                    yield new com.simibubi.create.content.kinetics.simpleRelays.encased.EncasedCogCTBehaviour(
+                            shift, net.createmod.catnip.data.Couple.create(sideV, sideH));
+                }
                 case LARGE_COGWHEEL -> new com.simibubi.create.content.kinetics.simpleRelays.encased.EncasedCogCTBehaviour(shift);
             };
             for (var state : block.getStateDefinition().getPossibleStates()) {
@@ -97,7 +100,8 @@ public final class ClientEvents {
             }
             for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
                 String label = faces.group(dir);
-                var expected = CasingSprites.plain(source, label);
+                var expected = CasingSprites.plain(source, label,
+                        com.gallium0202.createcolorfulcasing.registry.DynamicCasings.style(block));
                 var quads = model.getQuads(state, dir,
                         net.minecraft.util.RandomSource.create(42),
                         net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null);
@@ -119,17 +123,22 @@ public final class ClientEvents {
 
         // 漏扫提示：是 Create 的 CasingBlock，但没有对应玻璃版本
         int missing = 0;
+        var knownSources = new java.util.HashSet<>(
+                com.gallium0202.createcolorfulcasing.registry.DynamicCasings.SOURCE_IDS.values());
         for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            if (!(block instanceof com.simibubi.create.content.decoration.encasing.CasingBlock)) {
+                continue;
+            }
             var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+            if (knownSources.contains(key)) {
+                continue;
+            }
             String path = key.getPath().toLowerCase(java.util.Locale.ROOT);
             boolean glassLike = path.contains("glass") || path.contains("crystal")
                     || path.contains("prismatic")
                     || !com.gallium0202.createcolorfulcasing.registry.DynamicCasings
                             .textureOpaque(key);
-            if (block instanceof com.simibubi.create.content.decoration.encasing.CasingBlock
-                    && !glassLike
-                    && com.gallium0202.createcolorfulcasing.registry.DynamicCasings.SOURCE_IDS.values()
-                            .stream().noneMatch(id -> id.equals(key))) {
+            if (!glassLike) {
                 missing++;
                 if (missing <= 10) {
                     com.gallium0202.createcolorfulcasing.CreateColorfulCasing.LOGGER.warn(

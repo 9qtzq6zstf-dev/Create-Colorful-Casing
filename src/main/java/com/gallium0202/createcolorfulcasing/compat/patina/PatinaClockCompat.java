@@ -25,16 +25,11 @@ public final class PatinaClockCompat {
         if (source == null) {
             return null;
         }
-        try {
-            Class<?> patina = Class.forName("io.github.mechtasnezhevna.createpatina.block.PatinaBlock");
-            if (!patina.isInstance(source)) {
-                return null;
-            }
-            return java.util.Arrays.stream(Action.values())
-                    .anyMatch(a -> WeatheringCompat.transform(source, a).isPresent()) ? source : null;
-        } catch (ClassNotFoundException e) {
+        if (!PatinaBlockAccess.supports(source)) {
             return null;
         }
+        return java.util.Arrays.stream(Action.values())
+                .anyMatch(a -> WeatheringCompat.transform(source, a).isPresent()) ? source : null;
     }
 
     public static void applyClock(ServerPlayer player, BlockPos pos, ItemStack clock, int row, int value) {
