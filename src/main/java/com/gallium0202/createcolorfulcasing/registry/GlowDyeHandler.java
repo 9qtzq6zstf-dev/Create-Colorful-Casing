@@ -41,6 +41,12 @@ public final class GlowDyeHandler {
             return;
         }
 
+        if (GlowCopycatsCompat.tryDye(level, event.getPos(), state, event.getHitVec(), color)) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
+
         if (!GlowColors.isGlow(state) || !state.hasProperty(GlowColors.COLOR)) {
             return;
         }
