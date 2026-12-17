@@ -153,6 +153,9 @@ final class VisiblePipeModel extends BakedModelWrapper<BakedModel> {
                 }
             }
         }
+        if (GlowShade.isGlow(state)) {
+            quads.replaceAll(GlowShade::withoutShade);
+        }
         return quads;
     }
 

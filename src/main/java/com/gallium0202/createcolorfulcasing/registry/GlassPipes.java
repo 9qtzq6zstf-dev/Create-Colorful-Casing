@@ -113,6 +113,13 @@ public final class GlassPipes {
 
     public static class GlassEncasedPipeBlock extends EncasedPipeBlock implements WeatheringGlass {
         @Override
+        public int getLightEmission(BlockState state, net.minecraft.world.level.BlockGetter level,
+                                    net.minecraft.core.BlockPos pos) {
+            return DynamicCasings.style(getCasing()) == CasingStyle.GLOW
+                    ? 15 : super.getLightEmission(state, level, pos);
+        }
+
+        @Override
         public net.minecraft.network.chat.MutableComponent getName() {
             return EncasingNames.name(this);
         }
@@ -171,6 +178,13 @@ public final class GlassPipes {
     }
 
     public static class GlassEncasedWindowPipeBlock extends GlassFluidPipeBlock implements EncasedBlock, WeatheringGlass {
+        @Override
+        public int getLightEmission(BlockState state, net.minecraft.world.level.BlockGetter level,
+                                    net.minecraft.core.BlockPos pos) {
+            return DynamicCasings.style(getCasing()) == CasingStyle.GLOW
+                    ? 15 : super.getLightEmission(state, level, pos);
+        }
+
         @Override
         public net.minecraft.network.chat.MutableComponent getName() {
             return EncasingNames.name(this);

@@ -55,13 +55,20 @@ final class GlassCTModel extends CTModel {
         List<BakedQuad> quads = super.getQuads(state, side, rand, data, renderType);
         Set<Direction> cull = data.get(MESH_CULL);
         if (cull == null || cull.isEmpty()) {
-            return quads;
+            return GlowShade.isGlow(state)
+                    ? quads.stream().map(GlowShade::withoutShade).toList()
+                    : quads;
         }
         if (side != null) {
-            return cull.contains(side) ? List.of() : quads;
+            quads = cull.contains(side) ? List.of() : quads;
+        } else {
+            quads = quads.stream()
+                    .filter(quad -> quad.getDirection() == null || !cull.contains(quad.getDirection()))
+                    .toList();
         }
-        return quads.stream()
-                .filter(quad -> quad.getDirection() == null || !cull.contains(quad.getDirection()))
-                .toList();
+        if (GlowShade.isGlow(state)) {
+            quads = quads.stream().map(GlowShade::withoutShade).toList();
+        }
+        return quads;
     }
 }

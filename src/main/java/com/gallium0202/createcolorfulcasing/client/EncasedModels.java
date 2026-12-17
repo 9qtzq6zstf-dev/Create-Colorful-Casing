@@ -20,8 +20,16 @@ public final class EncasedModels {
 
     public static String build(String parentModel, String casing, String opening, String side,
                                String renderType) {
+        return build(parentModel, casing, opening, side, renderType, false);
+    }
+
+    public static String build(String parentModel, String casing, String opening, String side,
+                               String renderType, boolean disableAmbientOcclusion) {
         JsonObject out = new JsonObject();
         out.addProperty("parent", parentModel);
+        if (disableAmbientOcclusion) {
+            out.addProperty("ambientocclusion", false);
+        }
         out.addProperty("render_type", renderType);
         JsonObject textures = new JsonObject();
         textures.addProperty("casing", casing);

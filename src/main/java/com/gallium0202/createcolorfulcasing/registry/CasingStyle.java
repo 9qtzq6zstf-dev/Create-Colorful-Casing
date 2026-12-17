@@ -20,7 +20,8 @@ public enum CasingStyle {
     MAGENTA_STAINED("magenta_stained_", "品红色染色", "Magenta Stained", true),
     PINK_STAINED("pink_stained_", "粉红色染色", "Pink Stained", true),
     TINTED("tinted_", "遮光", "Tinted", true),
-    CLEAR("clear_", "", "", false);
+    CLEAR("clear_", "", "", false),
+    GLOW("nixie_", "辉光", "Nixie", true);
 
     private final String prefix;
     private final String displayNameZh;
@@ -68,6 +69,10 @@ public enum CasingStyle {
 
     public String displayNameEn() {
         return displayNameEn;
+    }
+
+    public boolean glow() {
+        return this == GLOW;
     }
 
     public String registrySuffix() {

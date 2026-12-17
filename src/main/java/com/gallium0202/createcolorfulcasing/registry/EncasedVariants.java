@@ -78,6 +78,13 @@ public final class EncasedVariants {
     /** 复用 Create 的 BE 类型，保持飞轮渲染；validBlocks 里补上我们的方块。 */
     public static class GlassEncasedShaftBlock extends EncasedShaftBlock {
         @Override
+        public int getLightEmission(BlockState state, net.minecraft.world.level.BlockGetter level,
+                                    net.minecraft.core.BlockPos pos) {
+            return DynamicCasings.style(getCasing()) == CasingStyle.GLOW
+                    ? 15 : super.getLightEmission(state, level, pos);
+        }
+
+        @Override
         public int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level,
                                  net.minecraft.core.BlockPos pos) {
             return DynamicCasings.style(getCasing()) == CasingStyle.TINTED
@@ -120,6 +127,13 @@ public final class EncasedVariants {
     }
 
     public static class GlassEncasedCogwheelBlock extends EncasedCogwheelBlock {
+        @Override
+        public int getLightEmission(BlockState state, net.minecraft.world.level.BlockGetter level,
+                                    net.minecraft.core.BlockPos pos) {
+            return DynamicCasings.style(getCasing()) == CasingStyle.GLOW
+                    ? 15 : super.getLightEmission(state, level, pos);
+        }
+
         @Override
         public int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level,
                                  net.minecraft.core.BlockPos pos) {

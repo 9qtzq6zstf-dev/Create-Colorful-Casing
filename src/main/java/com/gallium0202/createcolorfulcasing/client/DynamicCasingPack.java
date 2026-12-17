@@ -118,6 +118,7 @@ public final class DynamicCasingPack {
                     .append(CasingSprites.plain(source, faces.particleLabel, style)).append("\"");
             put(map, "models/block/" + name + ".json",
                     "{\n  \"parent\": \"minecraft:block/cube\",\n"
+                            + (style.glow() ? "  \"ambientocclusion\": false,\n" : "")
                             + "  \"render_type\": \"" + style.renderType() + "\",\n"
                             + "  \"textures\": {\n" + tex + "\n  }\n}\n");
 
@@ -149,6 +150,7 @@ public final class DynamicCasingPack {
                         net.minecraft.core.Direction.UP), style).toString();
                 String renderType = style.translucent() ? "minecraft:translucent" : "minecraft:cutout";
                 String flatJson = "{\"parent\":\"create:block/encased_fluid_pipe/block_flat\","
+                        + (style.glow() ? "\"ambientocclusion\":false," : "")
                         + "\"render_type\":\"" + renderType + "\",\"textures\":{\"0\":\"" + flat
                         + "\",\"particle\":\"" + flat + "\"}}";
                 return new Shell(flatJson.getBytes(StandardCharsets.UTF_8),
@@ -358,7 +360,7 @@ public final class DynamicCasingPack {
                                     + "\", \"x\": 90, \"y\": 180, \"uvlock\": true}\n  }\n}\n");
                     put(map, "models/block/" + name + ".json",
                             EncasedModels.build("create_colorful_casing:block/encased_shaft/block",
-                                    casing, opening, null, style.renderType()));
+                                    casing, opening, null, style.renderType(), style.glow()));
                 }
                 case COGWHEEL, LARGE_COGWHEEL -> {
                     String base = variant.kind()
@@ -369,7 +371,7 @@ public final class DynamicCasingPack {
                     for (int i = 0; i < parts.length; i++) {
                         put(map, "models/block/" + name + suffixes[i] + ".json",
                                 EncasedModels.build("create_colorful_casing:block/" + base + parts[i], casing,
-                                        opening, side, style.renderType()));
+                                        opening, side, style.renderType(), style.glow()));
                     }
                     StringBuilder bs = new StringBuilder("{\n  \"variants\": {\n");
                     String[] axes = {"x", "y", "z"};
@@ -444,6 +446,16 @@ public final class DynamicCasingPack {
                     glassName = glassName.contains("Glass Casing")
                             ? glassName.replace("Glass Casing", "Clear Glass Casing")
                             : glassName.replace("Glass", "Clear Glass");
+                }
+            } else if (style.glow()) {
+                if (chinese) {
+                    glassName = glassName.contains("玻璃机壳")
+                            ? glassName.replace("玻璃机壳", "辉光机壳")
+                            : glassName.replace("玻璃", "辉光");
+                } else {
+                    glassName = glassName.contains("Glass Casing")
+                            ? glassName.replace("Glass Casing", "Nixie Casing")
+                            : glassName.replace("Glass", "Nixie");
                 }
             } else if (style.stained()) {
                 if (chinese) {

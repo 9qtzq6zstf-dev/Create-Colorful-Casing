@@ -70,6 +70,13 @@ public class GlassCasingBlock extends TransparentBlock implements WeatheringGlas
     }
 
     @Override
+    public int getLightEmission(net.minecraft.world.level.block.state.BlockState state,
+                                net.minecraft.world.level.BlockGetter level,
+                                net.minecraft.core.BlockPos pos) {
+        return style == CasingStyle.GLOW ? 15 : super.getLightEmission(state, level, pos);
+    }
+
+    @Override
     public float getShadeBrightness(net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
         return 1.0f;
@@ -107,6 +114,13 @@ public class GlassCasingBlock extends TransparentBlock implements WeatheringGlas
         if (style == CasingStyle.CLEAR) {
             text = text.replace("玻璃机壳", "通透玻璃机壳")
                     .replace("Glass Casing", "Clear Glass Casing");
+        } else if (style.glow()) {
+            text = text.contains("玻璃机壳")
+                    ? text.replace("玻璃机壳", "辉光机壳")
+                    : text.replace("玻璃", "辉光");
+            text = text.contains("Glass Casing")
+                    ? text.replace("Glass Casing", "Nixie Casing")
+                    : text.replace("Glass", "Nixie");
         } else if (style.stained()) {
             text = text.contains("玻璃机壳")
                     ? text.replace("玻璃机壳", style.displayNameZh() + "玻璃机壳")
