@@ -39,6 +39,8 @@ public final class DynamicCasings {
     public static final Map<Block, ResourceLocation> SOURCE_IDS = new IdentityHashMap<>();
     /** 玻璃机壳 -> 外观样式（普通 / 通透） */
     public static final Map<Block, CasingStyle> STYLES = new IdentityHashMap<>();
+    private record SourceStyle(ResourceLocation source, CasingStyle style) {}
+    private static final Map<SourceStyle, Block> GLASS_BY_SOURCE_STYLE = new java.util.HashMap<>();
     /** 动态生成的物品（供创造栏使用） */
     public static final List<DeferredItem<? extends Item>> ITEMS = new ArrayList<>();
 
@@ -65,11 +67,11 @@ public final class DynamicCasings {
     }
 
     public static Block glassForSource(Block source) {
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(source);
-        return SOURCE_IDS.entrySet().stream()
-                .filter(entry -> entry.getValue().equals(id))
-                .filter(entry -> style(entry.getKey()) == CasingStyle.NORMAL)
-                .map(Map.Entry::getKey).findFirst().orElse(null);
+        return glassForSource(source, CasingStyle.NORMAL);
+    }
+
+    public static Block glassForSource(Block source, CasingStyle style) {
+        return GLASS_BY_SOURCE_STYLE.get(new SourceStyle(BuiltInRegistries.BLOCK.getKey(source), style));
     }
 
     /** 源方块存在且未被显式隐藏。 */
@@ -134,6 +136,7 @@ public final class DynamicCasings {
         event.register(Registries.BLOCK, glassId, () -> glass);
         SOURCE_IDS.put(glass, sourceId);
         STYLES.put(glass, style);
+        GLASS_BY_SOURCE_STYLE.put(new SourceStyle(sourceId, style), glass);
         ITEMS.add(CreateColorfulCasing.ITEMS.register(name,
                 () -> new GlassCasingItem((GlassCasingBlock) glass, new Item.Properties())));
     }

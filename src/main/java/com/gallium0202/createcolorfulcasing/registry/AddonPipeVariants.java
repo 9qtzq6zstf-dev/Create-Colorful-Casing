@@ -59,6 +59,8 @@ public final class AddonPipeVariants {
                 .sorted(java.util.Comparator.comparing(block -> BuiltInRegistries.BLOCK.getKey(block).toString()))
                 .toList();
         for (Block source : sources) {
+            // 每个来源的多个标准套壳候选共享组合，保留首次遇到时的注册顺序。
+            var registeredGlasses = java.util.Collections.newSetFromMap(new IdentityHashMap<Block, Boolean>());
             for (Block candidate : List.copyOf(EncasingRegistry.getVariants(source))) {
                 if (!(candidate instanceof EncasedPipeBlock encased)) {
                     continue;
@@ -66,7 +68,7 @@ public final class AddonPipeVariants {
                 for (var entry : DynamicCasings.SOURCE_IDS.entrySet()) {
                     // 已有套壳关系证明该裸管支持六向包壳；玻璃材质由我们的独立变体提供。
                     Block glass = entry.getKey();
-                    if (VARIANTS.stream().anyMatch(v -> v.source() == source && v.glass() == glass)) {
+                    if (!registeredGlasses.add(glass)) {
                         continue;
                     }
                     var id = BuiltInRegistries.BLOCK.getKey(source);
@@ -115,9 +117,13 @@ public final class AddonPipeVariants {
     }
 
     public static void setup() {
+        com.gallium0202.createcolorfulcasing.util.BlockEntitySupport.addAll(
+                com.simibubi.create.AllBlockEntityTypes.GLASS_FLUID_PIPE.get(), VARIANTS.stream()
+                        .filter(Variant::window).map(Variant::block).toList());
+        com.gallium0202.createcolorfulcasing.util.BlockEntitySupport.addAll(
+                com.simibubi.create.AllBlockEntityTypes.ENCASED_FLUID_PIPE.get(), VARIANTS.stream()
+                        .filter(v -> !v.window()).map(Variant::block).toList());
         for (var variant : VARIANTS) {
-            GlassPipes.addValid(variant.window() ? com.simibubi.create.AllBlockEntityTypes.GLASS_FLUID_PIPE.get()
-                    : com.simibubi.create.AllBlockEntityTypes.ENCASED_FLUID_PIPE.get(), variant.block());
             if (!variant.window() && DynamicCasings.isActive(variant.glass())) {
                 EncasingRegistry.addVariant((Block & EncasableBlock) variant.source(),
                         (Block & EncasedBlock) variant.block());

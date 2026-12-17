@@ -36,13 +36,13 @@ public final class CasingSprites {
     public static ResourceLocation encasedSide(Block source) {
         ResourceLocation id = EncasedTextures.side(source, false);
         return id != null ? id : ResourceLocation.fromNamespaceAndPath("create",
-                "block/encased_cogwheel_side");
+                "block/andesite_encased_cogwheel_side");
     }
 
     public static ResourceLocation encasedSideConnected(Block source) {
         ResourceLocation id = EncasedTextures.side(source, true);
         return id != null ? id : ResourceLocation.fromNamespaceAndPath("create",
-                "block/encased_cogwheel_side_connected");
+                "block/andesite_encased_cogwheel_side_connected");
     }
 
     private static ResourceLocation id(Block source, String suffix) {

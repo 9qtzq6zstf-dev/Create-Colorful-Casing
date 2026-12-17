@@ -31,16 +31,11 @@ public final class WeatheringCompat {
         if (source == null) {
             return null;
         }
-        try {
-            Class<?> patina = Class.forName("io.github.mechtasnezhevna.createpatina.block.PatinaBlock");
-            if (!patina.isInstance(source)) {
-                return null;
-            }
-            return java.util.Arrays.stream(Action.values()).anyMatch(a -> transform(source, a).isPresent())
-                    ? source : null;
-        } catch (ClassNotFoundException e) {
+        if (!com.gallium0202.createcolorfulcasing.compat.patina.PatinaBlockAccess.supports(source)) {
             return null;
         }
+        return java.util.Arrays.stream(Action.values()).anyMatch(a -> transform(source, a).isPresent())
+                ? source : null;
     }
 
     public static void applyClock(net.minecraft.server.level.ServerPlayer player, BlockPos pos,
@@ -98,10 +93,7 @@ public final class WeatheringCompat {
             case PREVIOUS -> WeatheringCopper.getPrevious(source);
             case WAX -> Optional.ofNullable(source.builtInRegistryHolder().getData(NeoForgeDataMaps.WAXABLES))
                     .map(value -> value.waxed());
-            case UNWAX -> BuiltInRegistries.BLOCK.stream().filter(block -> {
-                var wax = block.builtInRegistryHolder().getData(NeoForgeDataMaps.WAXABLES);
-                return wax != null && wax.waxed() == source;
-            }).findFirst();
+            case UNWAX -> WaxingLookup.unwaxed(source);
         };
     }
 
@@ -126,28 +118,23 @@ public final class WeatheringCompat {
             Block currentGlass = variant == null ? state.getBlock() : variant.glass();
             com.gallium0202.createcolorfulcasing.registry.CasingStyle style =
                     DynamicCasings.style(currentGlass);
-            Block glass = DynamicCasings.SOURCE_IDS.keySet().stream()
-                    .filter(block -> DynamicCasings.source(block) == casingTarget.get())
-                    .filter(block -> DynamicCasings.style(block) == style)
-                    .findFirst().orElse(null);
+            Block glass = DynamicCasings.glassForSource(casingTarget.get(), style);
             if (glass != null) {
                 if (variant == null) {
                     return Optional.of(com.gallium0202.createcolorfulcasing.util.BlockStateProperties.copy(
                             state, glass.defaultBlockState()));
                 }
-                var target = EncasingVariants.all().stream().filter(v -> v.source() == variant.source()
-                        && v.kind() == variant.kind() && v.glass() == glass).findFirst();
-                if (target.isPresent()) {
+                var target = EncasingVariants.find(variant.source(), glass, variant.kind());
+                if (target != null) {
                     return Optional.of(com.gallium0202.createcolorfulcasing.util.BlockStateProperties.copy(
-                            state, target.get().block().defaultBlockState()));
+                            state, target.block().defaultBlockState()));
                 }
             }
         }
         if (includePipe && variant != null && variant.pipe()) {
             var sourceTarget = transform(variant.source(), action);
             if (sourceTarget.isPresent()) {
-                return EncasingVariants.all().stream().filter(v -> v.source() == sourceTarget.get()
-                        && v.kind() == variant.kind() && v.glass() == variant.glass()).findFirst()
+                return Optional.ofNullable(EncasingVariants.find(sourceTarget.get(), variant.glass(), variant.kind()))
                         .map(v -> com.gallium0202.createcolorfulcasing.util.BlockStateProperties.copy(
                                 state, v.block().defaultBlockState()));
             }

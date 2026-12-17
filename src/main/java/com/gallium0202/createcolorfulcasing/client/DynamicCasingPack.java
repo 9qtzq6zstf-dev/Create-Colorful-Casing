@@ -84,6 +84,7 @@ public final class DynamicCasingPack {
 
     private static Map<ResourceLocation, byte[]> buildAssets() {
         Map<ResourceLocation, byte[]> map = new LinkedHashMap<>();
+        CasingSourceCache sources = new CasingSourceCache();
 
         for (Block glass : DynamicCasings.SOURCE_IDS.keySet()) {
             String name = BuiltInRegistries.BLOCK.getKey(glass).getPath();
@@ -103,7 +104,7 @@ public final class DynamicCasingPack {
             put(map, "blockstates/" + name + ".json",
                     "{\n  \"variants\": {\"\": {\"model\": \""
                             + CreateColorfulCasing.MODID + ":block/" + name + "\"}}\n}\n");
-            CasingFaces faces = CasingFaces.resolve(source);
+            CasingFaces faces = sources.faces(source);
             StringBuilder tex = new StringBuilder();
             for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
                 if (tex.length() > 0) {
@@ -124,31 +125,40 @@ public final class DynamicCasingPack {
                     "{\n  \"parent\": \"" + CreateColorfulCasing.MODID + ":block/" + name + "\"\n}\n");
 
         }
-        buildPipes(map);
-        buildEncased(map);
+        buildPipes(map, sources);
+        buildEncased(map, sources);
         putLang(map, "en_us");
         putLang(map, "zh_cn");
         return map;
     }
 
+
     /** 玻璃包壳管道：外壳用玻璃 CT 面板，内层裸管由客户端模型包装器动态叠加。 */
-    private static void buildPipes(Map<ResourceLocation, byte[]> map) {
+    private static void buildPipes(Map<ResourceLocation, byte[]> map, CasingSourceCache sources) {
+        // 相同机壳的外壳模型与内部管道来源无关。只共享不可变输出字节，保留所有旧路径。
+        record Shell(byte[] flat, byte[] open) {}
+        Map<Block, Shell> shells = new java.util.IdentityHashMap<>();
         for (var variant : com.gallium0202.createcolorfulcasing.registry.EncasingVariants.all()) {
             if (!variant.pipe()) {
                 continue;
             }
-            Block source = DynamicCasings.source(variant.glass());
-            com.gallium0202.createcolorfulcasing.registry.CasingStyle style =
-                    DynamicCasings.style(variant.glass());
-            String flat = CasingSprites.plain(source, CasingFaces.resolve(source).group(
-                    net.minecraft.core.Direction.UP), style).toString();
+            Shell shell = shells.computeIfAbsent(variant.glass(), glass -> {
+                Block source = DynamicCasings.source(glass);
+                var style = DynamicCasings.style(glass);
+                String flat = CasingSprites.plain(source, sources.faces(source).group(
+                        net.minecraft.core.Direction.UP), style).toString();
+                String renderType = style.translucent() ? "minecraft:translucent" : "minecraft:cutout";
+                String flatJson = "{\"parent\":\"create:block/encased_fluid_pipe/block_flat\","
+                        + "\"render_type\":\"" + renderType + "\",\"textures\":{\"0\":\"" + flat
+                        + "\",\"particle\":\"" + flat + "\"}}";
+                return new Shell(flatJson.getBytes(StandardCharsets.UTF_8),
+                        pipeOpeningFrame(flat, renderType).getBytes(StandardCharsets.UTF_8));
+            });
             String name = variant.path();
-            String renderType = style.translucent() ? "minecraft:translucent" : "minecraft:cutout";
-            put(map, "models/block/" + name + "_flat.json",
-                    "{\"parent\":\"create:block/encased_fluid_pipe/block_flat\","
-                            + "\"render_type\":\"" + renderType + "\",\"textures\":{\"0\":\"" + flat
-                            + "\",\"particle\":\"" + flat + "\"}}");
-            put(map, "models/block/" + name + "_open.json", pipeOpeningFrame(flat, renderType));
+            map.put(ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID,
+                    "models/block/" + name + "_flat.json"), shell.flat());
+            map.put(ResourceLocation.fromNamespaceAndPath(CreateColorfulCasing.MODID,
+                    "models/block/" + name + "_open.json"), shell.open());
             boolean window = variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.GLASS_PIPE;
             put(map, "blockstates/" + name + ".json", window
                     ? windowBlockstate(CreateColorfulCasing.MODID, name) : pipeBlockstate(CreateColorfulCasing.MODID, name));
@@ -315,7 +325,7 @@ public final class DynamicCasingPack {
     }
 
     /** 为 Create 套壳变体生成资源。 */
-    private static void buildEncased(Map<ResourceLocation, byte[]> map) {
+    private static void buildEncased(Map<ResourceLocation, byte[]> map, CasingSourceCache sources) {
         for (com.gallium0202.createcolorfulcasing.registry.EncasedVariants.Variant variant
                 : com.gallium0202.createcolorfulcasing.registry.EncasedVariants.all()) {
             String name = variant.path();
@@ -327,13 +337,14 @@ public final class DynamicCasingPack {
             Block source = DynamicCasings.source(variant.glass());
             com.gallium0202.createcolorfulcasing.registry.CasingStyle style =
                     DynamicCasings.style(variant.glass());
-            String casing = CasingSprites.plain(source, CasingFaces.resolve(source).group(
+            String casing = CasingSprites.plain(source, sources.faces(source).group(
                     net.minecraft.core.Direction.UP), style).toString();
-            String opening = EncasedTextures.gearbox(source).toString();
-            String side = (variant.kind()
+            String opening = sources.opening(source).toString();
+            String side = variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasedVariants.Kind.SHAFT
+                    ? null : (variant.kind()
                     == com.gallium0202.createcolorfulcasing.registry.EncasedVariants.Kind.LARGE_COGWHEEL
-                            ? CasingSprites.encasedSideConnected(source)
-                            : CasingSprites.encasedSide(source)).toString();
+                            ? sources.connectedSide(source)
+                            : sources.side(source)).toString();
             String ns = CreateColorfulCasing.MODID;
             switch (variant.kind()) {
                 case SHAFT -> {
@@ -396,6 +407,8 @@ public final class DynamicCasingPack {
 
     /** 合并静态语言文件，并为每个来源模组补 tab_label 翻译键。 */
     private static void putLang(Map<ResourceLocation, byte[]> map, String lang) {
+        // 缓存仅属于本次语言生成，包括不存在的文件；重载时重新读取。
+        Map<String, Optional<com.google.gson.JsonObject>> translations = new java.util.HashMap<>();
         com.google.gson.JsonObject obj = new com.google.gson.JsonObject();
         try (var in = DynamicCasingPack.class.getResourceAsStream(
                 "/assets/create_colorful_casing/lang/" + lang + ".json")) {
@@ -411,7 +424,7 @@ public final class DynamicCasingPack {
             Block source = DynamicCasings.source(variant.glass());
             String sourceName = sourceId == null ? variant.path() : sourceId.toString();
             if (sourceId != null && source != null) {
-                var sourceLang = DynamicCasings.readJson(sourceId.getNamespace(), "lang/" + lang + ".json");
+                var sourceLang = sourceLanguage(translations, sourceId.getNamespace(), lang);
                 if (sourceLang != null && sourceLang.has(source.getDescriptionId())) {
                     sourceName = sourceLang.get(source.getDescriptionId()).getAsString();
                 }
@@ -445,7 +458,7 @@ public final class DynamicCasingPack {
             }
             boolean window = variant.kind()
                     == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.GLASS_PIPE;
-            String partName = localizedBlockName(variant.source(), lang,
+            String partName = localizedBlockName(translations, variant.source(), lang,
                     chinese ? (window ? "玻璃流体管道" : variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.SHAFT
                             ? "传动杆" : variant.kind() == com.gallium0202.createcolorfulcasing.registry.EncasingVariants.Kind.LARGE_COGWHEEL
                             ? "大齿轮" : "齿轮")
@@ -474,9 +487,16 @@ public final class DynamicCasingPack {
                 .orElse(namespace);
     }
 
-    private static String localizedBlockName(Block block, String lang, String fallback) {
+    private static com.google.gson.JsonObject sourceLanguage(
+            Map<String, Optional<com.google.gson.JsonObject>> cache, String namespace, String lang) {
+        return cache.computeIfAbsent(namespace, ns -> Optional.ofNullable(
+                DynamicCasings.readJson(ns, "lang/" + lang + ".json"))).orElse(null);
+    }
+
+    private static String localizedBlockName(Map<String, Optional<com.google.gson.JsonObject>> cache,
+                                              Block block, String lang, String fallback) {
         var id = BuiltInRegistries.BLOCK.getKey(block);
-        var translations = DynamicCasings.readJson(id.getNamespace(), "lang/" + lang + ".json");
+        var translations = sourceLanguage(cache, id.getNamespace(), lang);
         if (translations != null && translations.has(block.getDescriptionId())) {
             return translations.get(block.getDescriptionId()).getAsString();
         }

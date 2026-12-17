@@ -26,6 +26,10 @@ public class CreateColorfulCasing {
 
     public CreateColorfulCasing(IEventBus modEventBus) {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                com.gallium0202.createcolorfulcasing.registry.WaxingLookup::updated);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                com.gallium0202.createcolorfulcasing.registry.WaxingLookup::stopped);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.gallium0202.createcolorfulcasing.registry.WeatheringInteractions::tool);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 com.gallium0202.createcolorfulcasing.registry.WeatheringInteractions::wax);
