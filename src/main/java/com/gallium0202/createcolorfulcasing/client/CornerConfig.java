@@ -50,6 +50,10 @@ public final class CornerConfig {
             "create:railway_casing", Map.of(
                     "end", new int[]{4, 4, 4, 4},
                     "side", new int[]{4, 4, 3, 3}
+            ),
+            "create_biotech:explosion_proof_casing", Map.of(
+                    "end", new int[]{4, 4, 4, 4},
+                    "side", new int[]{4, 4, 3, 3}
             )
     );
 
@@ -58,7 +62,8 @@ public final class CornerConfig {
             "create:refined_radiance_casing", Map.of("all", new int[]{4, 4, 4, 4}),
             "create_biotech:biotech_casing", Map.of("all", new int[]{4, 4, 4, 4}),
             "createutilities:void_casing", Map.of("all", new int[]{4, 4, 4, 4}),
-            "create:railway_casing", Map.of("all", new int[]{3, 3, 3, 3})
+            "create:railway_casing", Map.of("all", new int[]{3, 3, 3, 3}),
+            "create_biotech:explosion_proof_casing", Map.of("all", new int[]{3, 3, 3, 3})
     );
 
     /** 按来源模组命名空间的默认例外：该 mod 的所有机壳。 */
